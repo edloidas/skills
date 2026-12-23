@@ -20,11 +20,13 @@ test_two_calls_return_two_existing_directories() {
   [ "$first" != "$second" ] || fail "both calls returned $first"
 }
 
-test_directory_sits_under_tmpdir_with_no_double_slash() {
-  TMPDIR="$TMPDIR/" run bash "$(script "$RESOLVE")"
+# Compared against the sandbox path, which can hold a double slash of its own: macOS sets
+# TMPDIR with a trailing one.
+test_a_trailing_slash_on_tmpdir_is_not_doubled() {
+  local root="${TMPDIR%/}"
+  TMPDIR="$root/" run bash "$(script "$RESOLVE")"
   assert_eq 0 "$STATUS" "exit status"
-  assert_contains "$STDOUT" "/outsider-" "output"
-  assert_not_contains "$STDOUT" "//" "output"
+  assert_contains "$STDOUT" "$root/outsider-" "output"
 }
 
 run_tests
