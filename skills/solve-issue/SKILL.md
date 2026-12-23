@@ -211,7 +211,12 @@ those away. Do **not** push between tasks.
 If a task hits a hard blocker (missing credentials, external service down, decision
 required), stop and ask the user — or, under `auto`, act per **Asking the User**.
 
-End Phase 3 with one line: `Phase 3: <N>/<N> changes implemented, <N> files touched.` Then
+When the issue removes, renames, or replaces something, search the whole repository for what is
+left of it — code, tests, docs, config, CI, and the name's other spellings. Fix each leftover;
+one that must stay is a Note. No diff review can see a file the change never touched.
+
+End Phase 3 with one line: `Phase 3: <N>/<N> changes implemented, <N> files touched, leftovers
+<N> fixed, <N> kept | n/a.` Then
 go to Phase 4 — do not run the project's checks ad hoc as you go, a bug's repro aside;
 Phase 4 selects them.
 
@@ -265,8 +270,10 @@ where the change gets attacked, by reviewers who are not you.
 
 ## Phase 4.4: Simplify
 
-Run this **before** the advisor round, so the reviewers attack the code that will actually
-ship. A simplification applied after review ships unreviewed.
+Size the diff per `references/review-depth.md`, which sets this phase and Phase 4.6. On a light
+diff end here with `Phase 4.4: skipped, light diff.`
+
+Run this **before** the advisor round: a simplification applied after review ships unreviewed.
 
 Dispatch one subagent over the changed files with a single instruction: apply subtle,
 behavior-preserving simplifications against the bar below, and nothing else. If the host
@@ -322,34 +329,33 @@ exception the reference's Tighten row names.
 
 ## Phase 4.6: Advisor Round
 
-Independent reviewers attack the change in parallel; the findings are then triaged and
-fixed. This always runs once verification is green.
+Independent reviewers attack the change; the findings are then triaged and fixed. This always
+runs once verification is green, at the depth `references/review-depth.md` gives.
 
-The review itself belongs to `changes-review`; this phase owns freezing the diff, triage,
+`changes-review` owns the review; this phase owns freezing the diff, triage,
 and the round decision. Do not invoke `consilium` — it ranks approaches, not diffs.
 
 ### Freeze the diff first
 
-Every reviewer must see the same change set. Before dispatching, delete the cruft listed
+Before dispatching, delete the cruft listed
 under Phase 5 → Remove cruft — the snapshot stages everything, and a baked-in scratch file
 is invisible to Phase 5's untracked check. Then, if the tree is dirty, take a snapshot per
 **Phase 3** — `issue-flow` with intent `"snapshot"`.
 
 Each round freezes again — round 2 must snapshot the round-1 fixes before dispatching, or
-the reviewers re-review the diff they already saw. Round 2 and later also pass
-`--mode simple` with the previous round's snapshot as the base, so the reviewers attack
-the fix rather than re-reading the whole branch to check a two-line change.
+the reviewers re-review the diff they already saw.
 
 Carry your own list of findings you did not fix: the reviewers are blind to previous
-rounds by design, so recognizing a repeat is your job.
+rounds by design, so spotting a repeat is your job.
 
 ### Run the review
 
-Invoke `changes-review` with `--base <fork>` and `--issue <N>`, using the `Fork:` SHA
-recorded in Phase 2. It returns the findings that survive and changes nothing.
+Invoke `changes-review` with the flags for that depth, `<fork>` being the `Fork:` SHA
+recorded in Phase 2, plus the user's own decisions and any design they approved, quoted, per
+that file. They rank above the issue text.
 
-Pass **no other context** — not the plan, not the Risks section, not a summary of intent,
-not the previous round's findings or triage. Its value is reviewers blind to your reasoning.
+Pass **nothing of your own reasoning** — not a plan nobody approved, not the Risks section, not
+a summary of intent, not the previous round's findings or triage. Its value is reviewers blind to it.
 
 Without `changes-review`, say so in the summary and go to Phase 5; never hand-roll a round.
 
@@ -366,6 +372,8 @@ Classify every returned finding:
 Triage rules — you are judging reviews of your own work, and the pull is toward dismissal:
 
 - **Uncertainty defaults to Fix.** If you cannot show a finding is wrong, it is not rejected.
+- **An unproven entry or a decision** is not in the table: `references/review-feedback.md` →
+  **Unproven Entries and Decisions** settles each, and neither is dropped silently.
 - **A Reject must name the specific context the reviewer lacked** — the file it could not
   see, the invariant it did not know. "I don't think that's right" is not a rejection.
 - **Rejects survive verbatim**, so the user grades the rejection, not your paraphrase of
@@ -378,17 +386,8 @@ Notes, and go to Phase 5.
 
 ### Round 2
 
-Run a second round if **any** of these hold:
-
-- The fixes touched a file that was not in the round-1 diff
-- The fixes changed more than ~30% of the round-1 changed-line count
-- You rejected any intent-reviewer finding other than one asking for a planned Skip
-- You rejected more than half of all findings
-
-The last two exist because a wrongly rejected bug does not change the diff, so no
-size-based trigger sees it. Otherwise stop at one round. **Hard cap: two rounds.** If
-round 2 surfaces another large batch, do not run a third — apply the clear fixes and list
-the rest as Notes.
+Run it when a round-1 fix changed behaviour, per `references/review-depth.md` → **Round 2**.
+**Hard cap: two rounds.**
 
 End each round with one line: `Phase 4.6 round <N>: <N> findings — <N> fixed, <N> filed,
 <N> declined, <N> blocked.` A round ends only in one of three states: no findings, findings triaged
@@ -401,7 +400,7 @@ A Note is not an outcome. Every finding and out-of-scope observation — Phases 
 Notes, 4.6's Rejects, Phase 7's threads — ends in exactly one state: `fixed` (in scope, or
 brought into scope by the user), `filed` (a `defer`, or a Note over the bar, on a run that
 files), `declined` (refuted, not worth the fix, already tracked by #<M>, or under the bar —
-with why), or `blocked` (on a named credential, live service, or decision). The bar: a
+with why), or `blocked` (on a named credential, live service, decision, or missing proof). The bar: a
 confirmed defect, a regression, or absent test coverage for shipped behaviour — being true
 is not it. Only `auto` on `PR + merge` files a Note; until Phase 7 does, its row reads
 `filed: pending Phase 7`. `blocked: decision — <question>` is only for a call the user
@@ -534,13 +533,13 @@ the endgame:
 
 - **PR + merge** — invoke `issue-flow` with intent `"merge #<N>"` once every bot thread is
   resolved; its Step 6 waits on CI. A bot silent past its budget does not block the merge;
-  the report names it. A human thread held for a person does not block it either.
+  the report names it. Nor does a human thread held for a person. A `blocked` decision, or an unproven
+  row that would need a fix if true, does.
 - **PR only** — print the open-thread state and stop.
 
 If `pr-review` is not installed, list the open threads with their authors and claims and
-stop there. Do not hand-roll replies: an unverified rejection posted in public cannot be
-taken back.
+stop there. Hand-roll no replies: a public rejection cannot be taken back.
 
 End Phase 7 with one line: `Phase 7: <N> threads — <N> fixed, <N> filed, <N> declined,
 <N> blocked; Notes filed #<...> | none; merged | left open (<reason>).` Then stop. Do not open a
-third round, and do not re-review the diff after the merge — the run is over.
+third round or re-review after the merge.

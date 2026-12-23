@@ -22,8 +22,8 @@ metadata:
 Get a fast opinion from an agent CLI running outside this session. One reviewer, no synthesis step
 — a sanity check, not an exhaustive review. Use `edloidas:consilium` when you want a board.
 
-Ask mode writes the question to one temp file, which is left in place. The script captures the
-agent's stdout and stderr in two more temp files — three for codex, which writes its answer to its
+Ask mode writes the question to a file in a temp directory of its own, which is left in place. The
+script captures the agent's stdout and stderr in two more temp files — three for codex, which writes its answer to its
 own — and deletes them when the agent exits. The responder is launched in the current working
 directory with read-only tool grants — a sandbox for codex, an allowlist for the others — listed
 with their known gaps in `references/agents.md`; `OUTSIDER_ARGS_<AGENT>` can widen them. It can read
@@ -31,8 +31,10 @@ any file there, not only what you send.
 
 The question or diff, and any file the responder reads, goes to that agent's vendor service — it
 leaves the machine. Keep secrets and credentials out of the question, and out of an uncommitted
-review, which sends untracked files whole. Uncommitted and untracked content goes only after the
-user approves it — **Uncommitted Gate**.
+review, which sends untracked files whole. Private or security-sensitive matter you name in the
+question — an unfixed vulnerability, an internal document — leaves too, just as an attached file does,
+and no gate sees it: leave it out unless the user asked for it to go. Uncommitted and untracked
+content goes only after the user approves it — **Uncommitted Gate**.
 
 The value is structural: the responder shares none of this conversation's context and runs in its
 own process, usually on a different model family. Which vendor answers is incidental, which is why
@@ -82,18 +84,20 @@ and how to add an agent.
    extracts the diff itself. Content from a file with uncommitted or untracked changes goes in
    with `--attach <file>`, never pasted into the question: the gate counts attachments, not text.
 
-2. **Resolve the temp directory** (once per session):
+   The responder may have no network: codex has none by default. Fetch any pull request, issue, or
+   page the question depends on and paste the relevant text in; a bare link tells it nothing.
+
+2. **Make a temp directory** for this question:
 
    ```bash
    bash <skill-dir>/scripts/resolve-tmp.sh
    ```
 
-   Use the output as `<TMP>`. Pick a run id `<ID>` once too — a session identifier the host already
-   exposes, or the current `YYYYMMDD-HHMMSS` — and reuse the same literal string for every file in
-   this run so concurrent runs don't overwrite each other.
+   It creates a fresh directory and prints its path; use that as `<TMP>`. Run it again for every
+   question: agents working in parallel share a session, and at a shared path one sends the other's.
 
 3. **Write the question with a file-write tool**, not a Bash heredoc — heredocs with markdown
-   headers trip some hosts' shell security heuristics. Write to `<TMP>/outsider-<ID>-question.md`:
+   headers trip some hosts' shell security heuristics. Write to `<TMP>/outsider-question.md`:
 
    ```
    ## Question
@@ -107,7 +111,7 @@ and how to add an agent.
    `Asking codex (ask mode, up to 5 min).`
 
    ```bash
-   bash <skill-dir>/scripts/run-outsider.sh ask --host <host> [--attach <file>]... <TMP>/outsider-<ID>-question.md
+   bash <skill-dir>/scripts/run-outsider.sh ask --host <host> [--attach <file>]... <TMP>/outsider-question.md
    ```
 
    Exit `3` means an attachment is uncommitted — follow **Uncommitted Gate**.
@@ -169,7 +173,7 @@ Both modes prepend a prompt file to whatever you pipe them — `references/promp
 
 ```bash
 bash <skill-dir>/scripts/run-outsider.sh ask --host <host> \
-  --preamble <caller-skill-dir>/references/its-own-prompt.md <TMP>/outsider-<ID>-question.md
+  --preamble <caller-skill-dir>/references/its-own-prompt.md <TMP>/outsider-question.md
 ```
 
 The preamble replaces the default entirely, so it has to carry the responder's whole brief —
@@ -235,8 +239,7 @@ call is owned here, in place of **Presenting Output** and its stop sentence, whi
   drops the leg and reports `uncommitted payload not approved`.
 - **The leg is droppable.** Exit 2 is the exception: a review that cannot start — no repository, an
   unborn HEAD, a `--base` or `--commit` that does not resolve — is the caller's error to surface, not a skip. A skip, a timeout, or a failure is not retried; the caller continues and
-  its report says which happened. So does a host without this skill installed — it ships in the
-  assist bundle.
+  its report says which happened. So does a host without this skill installed.
 - **Name the agent** from the first output line, `[outsider] agent: <name>`. Without that line no
   agent ran — a skip, a preamble refusal, an exit 3, or a failure: quote the script's message and drop the leg.
 - **Detect an unbriefed answer.** The caller's preamble fixes an output shape — marker lines, a

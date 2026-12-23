@@ -160,10 +160,29 @@ that is this flow's job, not its. The same applies to `defer`: a claim deferred 
 1 already has an issue filed against it, so carry the issue number forward and reference
 it rather than filing a duplicate.
 
+## Unproven Entries and Decisions
+
+Phase 4.6, for the two kinds of `changes-review` entry that are not findings. Each gets a row in the
+Phase 6 **Outcomes** table.
+
+**Unproven** — nobody could show it right or wrong, and the entry says what was missing. When one
+cheap observation settles it — a command the repo declares, a one-off probe, reading the file it
+names — make that observation. Shown right, it is a Fix or a Note; shown wrong, a Reject that quotes
+the output. Otherwise its row is `blocked`, with `unproven — <what was missing>`. "Uncertainty
+defaults to Fix" does not reach it: that would change code for a defect nobody has seen.
+
+**Decision** — the code misbehaves, and the request or the history allows it. Do not fix it or reject
+it on your own judgment.
+
+| The user has already decided the point | Then |
+| -------------------------------------- | ---- |
+| Yes, in words you can quote | Follow them: `fixed`, or `declined` with the quote as the why |
+| No | `blocked: decision — <question>` under **Needs you**, with what `changes-review` cited; the code stays as the request has it. The same under `auto`: list it, and do not settle it through `consilium` |
+
 ## Doubting Rejects
 
 Phase 4.6, under `auto` only. Once per round, after the Fix / Note / Reject split and before
-the Round 2 triggers are counted, invoke `doubt` on that round's Rejects. Each claim is the
+the Fix items are applied, invoke `doubt` on that round's Rejects. Each claim is the
 reviewer's finding, verbatim, with the files it names — never your reason for rejecting it,
 which is the reasoning `doubt` must not see.
 
@@ -175,7 +194,7 @@ which is the reasoning `doubt` must not see.
 | *true but not worth the fix* | Note |
 | *falls* | Reject, standing, with `doubt`'s verdict beside it |
 
-The Round 2 triggers and the closing line count the Rejects that stand. The Phase 6 summary
+The closing line counts the Rejects that stand. The Phase 6 summary
 marks every converted one `overturned by doubt` in its Outcomes row, so no Reject
 disappears from the report. Without `doubt`, the Rejects stand and the summary says
 `doubt` was unavailable.

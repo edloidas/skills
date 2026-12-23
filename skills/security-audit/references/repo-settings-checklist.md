@@ -43,9 +43,11 @@ Look for `sha_pinning_required`.
 ```bash
 gh api -X PUT repos/<owner>/<repo>/actions/permissions \
   -F enabled=true \
-  -f allowed_actions=all \
+  -f allowed_actions=<the value the detection printed> \
   -F sha_pinning_required=true
 ```
+
+**Actions disabled:** when detection prints `enabled: false`, do not run it: `enabled=true` would turn Actions on.
 
 **Sequencing warning:** Enabling this BEFORE workflows are SHA-pinned will break every workflow run. Verify `actions-checklist.md` item 1 is satisfied (every `uses:` is a 40-char hex SHA) before flipping this on.
 
@@ -237,11 +239,12 @@ gh api repos/<owner>/<repo>/rulesets --jq '.[] | select(.target=="branch") | .id
         --jq '{branches: .conditions.ref_name.include, checks: [.rules[] | select(.type=="required_status_checks") | .parameters.required_status_checks[].context]}'
     done
 
-# Step 2: list workflow names and their trigger.branches filters
+# Step 2: list the check names a recent commit really reported, and each workflow's trigger filters
+gh api "repos/<owner>/<repo>/commits/<default-branch>/check-runs?per_page=100" --jq '[.check_runs[] | {name, app: .app.slug}] | unique'
 grep -A4 '^on:' .github/workflows/*.yml
 ```
 
-For each (branch, required-check) pair, identify the workflow producing that check and confirm its `on.pull_request.branches` (and `on.push.branches`) includes the protected branch. The check name in the ruleset maps to the workflow's `name:` field at the top of the YAML.
+For each (branch, required-check) pair, identify the workflow producing that check and confirm its `on.pull_request.branches` (and `on.push.branches`) includes the protected branch. The check name in the ruleset is the **job's** name: its `name:`, or its id when it has none, plus the matrix values. The workflow's own `name:` at the top of the YAML never appears in it. A name reported by an app other than `github-actions` comes from no workflow and is not a finding.
 
 **Severity:** high.
 

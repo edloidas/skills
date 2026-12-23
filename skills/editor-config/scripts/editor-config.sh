@@ -74,13 +74,16 @@ done
 
 # ---- Helpers ----
 
-# Strip JSONC comments (// line, /* block */) so jq can parse the result.
-# This is intentionally simple — it does not understand strings containing
-# // or /*, but real-world settings files rarely have those.
+# Strip JSONC comments (// line, /* block */) and trailing commas so jq can parse
+# the result. Each pattern matches a whole string first and puts it back, so
+# "**/dist/**" and "https://..." values pass through untouched.
 strip_jsonc() {
   local file="$1"
-  # Remove /* ... */ block comments (across lines), then // line comments.
-  perl -0777 -pe 's{/\*.*?\*/}{}gs; s{//[^\n]*}{}g' "$file"
+  perl -0777 -pe '
+    my $str = qr{"[^"\\]*+(?:\\.[^"\\]*+)*+"}s;
+    s{($str)|//[^\n]*|/\*.*?\*/}{defined $1 ? $1 : " "}gse;
+    s{($str)|,(?=\s*[\}\]])}{defined $1 ? $1 : ""}gse;
+  ' "$file"
 }
 
 # Parse a JSONC file into normalised JSON. Echoes JSON on stdout; on parse
@@ -266,14 +269,20 @@ for i in "${!PLAN_DST[@]}"; do
   dst="${PLAN_DST[$i]}"
   [[ "$action" == "Identical" ]] && continue
 
-  mkdir -p "$(dirname "$dst")"
+  # Settle the content before touching $dst: a redirect truncates the file even
+  # when the command feeding it fails.
   if [[ "$action" == "Write" ]]; then
-    cp "$src" "$dst"
+    content="$(cat "$src")"
   else
-    merged="$(merge_one "$src" "$dst")"
-    # Write pretty-printed JSON (2-space indent, trailing newline).
-    printf '%s\n' "$merged" | jq '.' >"$dst"
+    content="$(merge_one "$src" "$dst")" || content=""
   fi
+  if ! printf '%s\n' "$content" | jq -e 'type == "object"' >/dev/null 2>&1; then
+    echo "Result for $dst is not a JSON object; file left unchanged." >&2
+    exit 1
+  fi
+
+  mkdir -p "$(dirname "$dst")"
+  printf '%s\n' "$content" >"$dst"
 done
 
 echo "Done. Changed files:"

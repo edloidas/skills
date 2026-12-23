@@ -407,6 +407,25 @@ test_bot_review_of_an_older_head_does_not_answer() {
   assert_contains "$STDOUT" "BOT=requested" "bot"
 }
 
+test_bot_review_of_an_older_head_is_still_seen() {
+  base_pr
+  STATE=MERGED
+  REVIEWS=""
+  COMMITTED=$(ago 300)
+  bot_reviewed "$(ago 3400)" "$OLD_SHA"
+  check 12 acme/widgets
+  assert_contains "$STDOUT" "BOT=none" "the final head was not reviewed"
+  assert_contains "$STDOUT" "BOT_SEEN=yes" "an earlier head was"
+}
+
+test_human_review_is_not_a_seen_bot() {
+  base_pr
+  REVIEWS=""
+  review_add "$(printf '{"user":{"login":"rymsha","type":"User"},"commit_id":"%s","submitted_at":"%s"}' "$HEAD_SHA" "$(ago 60)")"
+  check 12 acme/widgets
+  assert_contains "$STDOUT" "BOT_SEEN=no" "bot"
+}
+
 test_request_for_an_earlier_head_is_not_for_this_one() {
   base_pr
   COMMITTED=$(ago 300)

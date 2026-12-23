@@ -91,5 +91,5 @@ remote; the reviewer's own branches are never touched.
 | `fold/<N>` | Its push landed, or the fold was abandoned and its fixes went into a comment |
 | `refs/remotes/<remote>/pr/<N>` | Its pull request's row has an outcome in the final report — `git update-ref -d` |
 
-A `fold/<N>` whose commits are on no remote — a push refused or not yet named in a reply — is kept,
+A `fold/<N>` whose commits are on no remote — a push refused — is kept,
 and the *Local* line names it with the reason. Otherwise that line says the branches were deleted.

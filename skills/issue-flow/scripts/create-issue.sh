@@ -1,10 +1,14 @@
 #!/bin/bash
 # create-issue.sh [--started-at ISO8601] (--project <title>... | --no-project) -- <gh issue create args...>
-# Runs gh issue create once. If gh reports failure after creating the issue,
-# reconcile recent issues by exact title, author, and creation window, then reuse it.
+# Runs gh issue create once. If gh fails but printed the new issue's URL (an attachment
+# did not upload), print that URL, add the projects, and exit 3. If it fails with no URL,
+# reconcile recent issues by exact title, author, and creation window, then reuse the match.
 # Refuses before creating anything when the project decision is missing, or when the
 # repository has issue types and no --type was passed. Adds the created issue to every
 # --project, in the issue's own repository.
+#
+# Exit codes: 0 = created, 2 = refused and nothing created, 3 = created (URL on stdout) but
+#             an attachment or a project add failed, other = gh's failure, no issue found
 
 set -e
 
@@ -133,9 +137,19 @@ gh issue create "${ARGS[@]}" >"$OUT_FILE" 2>"$ERR_FILE"
 STATUS=$?
 set -e
 
+CREATED_URL=$(grep -o 'https://[^[:space:]]*/issues/[0-9][0-9]*' "$OUT_FILE" | tail -1 || true)
+
+if [[ "$STATUS" -ne 0 && -n "$CREATED_URL" ]]; then
+  cat "$ERR_FILE" >&2
+  echo "$CREATED_URL"
+  echo "ERROR: Issue created at $CREATED_URL, but gh then failed as shown above. Do not create it again." >&2
+  rm -f "$OUT_FILE" "$ERR_FILE"
+  add_to_projects "$CREATED_URL"
+  exit 3
+fi
+
 if [[ "$STATUS" -eq 0 ]]; then
   cat "$OUT_FILE"
-  CREATED_URL=$(grep -o 'https://[^[:space:]]*/issues/[0-9]*' "$OUT_FILE" | tail -1 || true)
   rm -f "$OUT_FILE" "$ERR_FILE"
   add_to_projects "$CREATED_URL"
   exit 0

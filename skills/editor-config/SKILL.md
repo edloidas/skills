@@ -49,8 +49,9 @@ For each target file:
     `unwantedRecommendations` arrays, de-duplicated (the result is sorted).
 
 Existing files are read tolerantly — `//` line comments and `/* … */` block
-comments (valid in JSONC) are stripped before parsing. The output is always
-plain JSON.
+comments and trailing commas (valid in JSONC) are stripped before parsing, and
+string values containing `//` or `/*` are left intact. The output is always
+plain JSON, and a file is written only when the merged result parses.
 
 The skill prints a per-file plan (`Write`, `Merge`, `Identical`) and asks for
 confirmation before writing.
@@ -126,8 +127,8 @@ Then the phase line: `3 targets: 1 write, 1 merge, 1 identical`.
 
 ## Edge Cases
 
-- **`jq` missing, or a target with trailing commas.** The script needs `jq`, and reports a
-  trailing comma as a parse error without writing — report either and stop.
+- **`jq` missing, or a target that is not valid JSONC.** The script needs `jq`, and reports a
+  file it cannot parse as `ParseError` without writing — report either and stop.
 - **Existing `recommendations` array contains a string we also define.** The
   union de-duplicates by exact string match, so no double entries appear.
 - **The user has set a key we also define to a different value.** Ours wins —

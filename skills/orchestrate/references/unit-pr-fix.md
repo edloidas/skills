@@ -39,6 +39,11 @@ under Unfinished.
   if it stays silent, go on without it and say so.
 - Merge: the user asked for this merge.
 
+## Decided by the user
+<each `Decided:` entry the plan maps to this unit, in the user's words, or "none">
+These outrank the issue and any review comment: a comment that asks for the opposite is answered with
+the decision, not fixed — posted on a bot's thread, held as a draft on a person's.
+
 ## When you change code
 Read the repo instruction file first. `<check commands>` must all pass on the final tree.
 <One commit on an `issue-<N>` branch:> amend it with its message unchanged through `issue-flow`

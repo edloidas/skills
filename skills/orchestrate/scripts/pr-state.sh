@@ -8,7 +8,7 @@
 #   STATE=<OPEN|MERGED|CLOSED> HEAD=<sha7> BASE=<branch>
 #   HEAD_MIN=<minutes since this head arrived>
 #   CI=<pass|fail|pending|none>        none = no checks reported on the head
-#   BOT=<none|requested|reviewed> BOT_MIN=<minutes since the latest unanswered bot request, or ->
+#   BOT=<none|requested|reviewed> BOT_MIN=<minutes since the latest unanswered bot request, or -> BOT_SEEN=<yes|no>
 #   THREADS=<unresolved bot-rooted threads> HUMAN_THREADS=<unresolved threads a person rooted>
 #   MERGEABLE=<MERGEABLE|CONFLICTING|UNKNOWN>
 #   VERDICT=merged | closed | act | wait | timeout | done
@@ -21,6 +21,8 @@
 # arrived was for an earlier head. A request is answered by a review of this head
 # from the same bot, submitted after it. Logins differ by surface (request
 # `Copilot`, review `copilot-pull-request-reviewer[bot]`), so they match by prefix.
+# BOT_SEEN=yes means a bot reviewed some head of this PR, current or not. It answers
+# whether a review bot works on the repo; no verdict reads it.
 #
 # act     = failing CI, unresolved bot threads, or a conflict. Human threads never
 #           make act: no unattended worker resolves them, so they are the caller's
@@ -139,8 +141,10 @@ events=$(gh api --paginate "repos/$REPO/issues/$N/timeline" --jq '.[]
     else empty end') || fail "timeline query"
 suite=$(gh api "repos/$REPO/commits/$head/check-suites" \
   --jq '[.check_suites[].created_at] | min // ""') || fail "check suites query"
+# V = a bot review of this head, O = of another head.
 reviews=$(gh api --paginate "repos/$REPO/pulls/$N/reviews" \
-  --jq ".[] | select(.user.type == \"Bot\" and .commit_id == \"$head\") | \"V \(.user.login) \(.submitted_at)\"") ||
+  --jq ".[] | select(.user.type == \"Bot\")
+    | (if .commit_id == \"$head\" then \"V\" else \"O\" end) + \" \(.user.login) \(.submitted_at)\"") ||
   fail "reviews query"
 
 head_at=$(printf '%s\n' "$created" "$committed" "$suite" \
@@ -176,6 +180,7 @@ bot_state=$(printf '%s\n%s\n' "$events" "$reviews" | awk -v h="$head_at" '
   }')
 bot="${bot_state%% *}"
 bot_at="${bot_state#* }"
+if [ -n "$reviews" ]; then bot_seen=yes; else bot_seen=no; fi
 
 head_min=$(minutes_since "$head_at") || fail "time arithmetic"
 bot_min=-
@@ -204,7 +209,7 @@ human_threads="${threads#* }"
 echo "STATE=$state HEAD=$(printf '%s' "$head" | cut -c1-7) BASE=$base"
 echo "HEAD_MIN=$head_min"
 echo "CI=$ci"
-echo "BOT=$bot BOT_MIN=$bot_min"
+echo "BOT=$bot BOT_MIN=$bot_min BOT_SEEN=$bot_seen"
 echo "THREADS=$bot_threads HUMAN_THREADS=$human_threads"
 echo "MERGEABLE=$mergeable"
 

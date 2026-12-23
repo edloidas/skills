@@ -210,7 +210,7 @@ block — builders carry the defaults.
 - Errors: `expect(...).toThrow(Type)` / `await expect(p).rejects.toThrow(Type)`. For payload
   assertions write a typed helper (`expectAppError(fn)`) that throws when nothing threw; if a
   raw `try` is unavoidable, put `expect.unreachable()` immediately after the call.
-- Run `--shuffle --repeat=5` after any rewrite — order dependence is cheap to find now and
+- Run the suite shuffled five times after any rewrite (`audit-procedure.md` §2b) — order dependence is cheap to find now and
   expensive to inherit.
 
 ### React Three Fiber

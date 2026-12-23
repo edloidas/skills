@@ -64,13 +64,18 @@ DOES: <what the change does for a user or a caller, in one or two sentences a re
 FINDINGS:
 - [<blocker|major|minor|nit>] <file:line> — <what goes wrong and for whom, in plain words> —
   origin: introduced | made-worse | pre-existing — confirmed: read <file:line> | ran <command> |
-  observed <where> — confidence: high|medium|low — resolution: AUTO-FIX <exact change> |
+  observed <where> — confidence: high|medium|low — for a blocker, the failing lines or a
+  before/after, quoted unedited — contradicts: <who says otherwise, or nobody> — resolution: AUTO-FIX <exact change> |
   REQUEST-CHANGES | SUGGEST | USER-DECISION <options> | DROP
   AUTO-FIX and REQUEST-CHANGES are for defects only. Wording, UX, naming and scope are the
   author's call: SUGGEST, whoever drafted the alternative.
 CHECK BY HAND: <when the change alters what a user sees or does: 2-4 steps — where to go, what
   to do, what should happen, and what would show the regression; otherwise "none">
 OPEN THREADS: <count, and any by the reviewer still unanswered>
+OTHER REVIEWERS: <any change request by someone else still open: whose, and what it asks; or none>
+READ IN FULL: <yes | the files you sampled or skipped, a lockfile or patch included>
+SHIPS: <what the change alters in the code, dependencies or patches users receive; "nothing" only
+  when that was checked>
 NOT VERIFIED: <checks not run, behaviour not observed>
 STATE: <clone back on <branch>, clean | what is left and why>
 ```

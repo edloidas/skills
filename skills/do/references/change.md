@@ -9,6 +9,7 @@ A small feature or refactor that has no issue.
    existing tests must pass unchanged.
 4. **Attack it** when the diff is more than about 20 lines or spans more than one file: invoke
    `changes-review` on the uncommitted changes and fix what survives inside the task.
+   An `unproven` finding is settled by a cheap observation or listed in the report, never dropped.
 5. **Clean up:** invoke `code-cleanup`.
 6. **Final run,** after the last edit: the project's checks again, pasted.
 

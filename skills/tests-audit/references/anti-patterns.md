@@ -458,7 +458,7 @@ globalThis.app.config = { ... };   // mutated, never restored
 stop correlating with the code change that caused them.
 
 **Detect:** module-level mutable fixtures; `beforeEach` without the matching restore;
-static singletons mutated in tests; suites that fail under `--shuffle` / parallel runs.
+static singletons mutated in tests; suites that fail under shuffled / parallel runs.
 
 **Fix:** save-and-restore in `afterEach` (or `vi.stubGlobal` / JUnit extensions); better,
 pass config as an argument so there's nothing global to mutate.

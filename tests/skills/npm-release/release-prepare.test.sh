@@ -183,7 +183,7 @@ test_pnpm_lockfile_selects_pnpm() {
   prepare
   assert_eq 0 "$STATUS" "exit status"
   assert_contains "$STDOUT" "Package manager: pnpm" "output"
-  assert_contains "$STDOUT" "dry-run invoked: publish --dry-run --no-git-checks" "output"
+  assert_contains "$STDOUT" "dry-run invoked: pack --pack-destination" "output"
 }
 
 test_pnpm_lockfile_without_pnpm_exits_1() {
@@ -206,7 +206,7 @@ test_bun_lockfile_selects_bun() {
   prepare
   assert_eq 0 "$STATUS" "exit status"
   assert_contains "$STDOUT" "Package manager: bun" "output"
-  assert_contains "$STDOUT" "dry-run invoked: publish --dry-run" "output"
+  assert_contains "$STDOUT" "dry-run invoked: pm pack --dry-run" "output"
 }
 
 test_binary_bun_lockfile_selects_bun() {
@@ -228,7 +228,7 @@ test_npm_lockfile_selects_npm() {
   prepare
   assert_eq 0 "$STATUS" "exit status"
   assert_contains "$STDOUT" "Package manager: npm" "output"
-  assert_contains "$STDOUT" "dry-run invoked: publish --dry-run" "output"
+  assert_contains "$STDOUT" "dry-run invoked: pack --dry-run" "output"
 }
 
 # Without a lockfile there is nothing to honor, so availability decides in
@@ -266,7 +266,7 @@ test_no_package_manager_at_all_exits_1() {
 
 # -------------------------------------------------------------------- dry run --
 
-# A project's own release:dry script is preferred over the publish dry run.
+# A project's own release:dry script is preferred over packing.
 with_release_dry() {
   printf '{"name":"demo","version":"1.2.3","scripts":{"release:dry":"true"}}\n' > package.json
   git add package.json && git commit --quiet -m "release:dry"
@@ -301,14 +301,88 @@ test_npm_runs_the_project_release_dry_script_when_present() {
   assert_contains "$STDOUT" "dry-run invoked: run release:dry" "output"
 }
 
-# Without release:dry, pnpm falls back to its own publish dry run instead of
-# failing on a missing script.
-test_pnpm_without_release_dry_uses_publish_dry_run() {
+# Without release:dry, pnpm falls back to packing instead of failing on a
+# missing script.
+test_pnpm_without_release_dry_packs() {
   pkg_repo main
   stub_pm pnpm 0
   prepare
   assert_eq 0 "$STATUS" "exit status"
-  assert_contains "$STDOUT" "dry-run invoked: publish --dry-run --no-git-checks" "output"
+  assert_contains "$STDOUT" "dry-run invoked: pack --pack-destination" "output"
+}
+
+# A manager as it behaves between releases: package.json still carries the
+# version already on the registry, so npm 11 refuses `publish`, dry run or not.
+stub_pm_with_published_version() {
+  stub "$1" <<'EOF'
+printf 'dry-run invoked: %s\n' "$*"
+case " $* " in
+  *" publish "*) echo "You cannot publish over the previously published versions: 1.2.3."; exit 1 ;;
+esac
+exit 0
+EOF
+}
+
+test_an_already_published_current_version_passes() {
+  pkg_repo main
+  stub_pm_with_published_version npm
+  prepare
+  assert_eq 0 "$STATUS" "exit status"
+  assert_contains "$STDOUT" "SUCCESS: All pre-flight checks passed" "output"
+}
+
+with_prepublish_only() {
+  printf '{"name":"demo","version":"1.2.3","scripts":{"prepublishOnly":"true","postpublish":"true"}}\n' > package.json
+  git add package.json && git commit --quiet -m "prepublishOnly"
+}
+
+test_prepublish_only_runs_before_packing_for_every_manager() {
+  local pm
+  pkg_repo main
+  with_prepublish_only
+  for pm in npm bun pnpm; do
+    stub_pm "$pm" 0
+    prepare
+    assert_eq 0 "$STATUS" "$pm exit status"
+    assert_contains "$STDOUT" "run prepublishOnly" "$pm output"
+    assert_contains "${STDOUT#*run prepublishOnly}" "pack" "$pm output after prepublishOnly"
+    assert_not_contains "$STDOUT" "postpublish" "$pm output"
+    unstub "$pm"
+  done
+}
+
+test_failing_prepublish_only_exits_1_without_packing() {
+  pkg_repo main
+  with_prepublish_only
+  stub_pm npm 1
+  prepare
+  assert_eq 1 "$STATUS" "exit status"
+  assert_contains "$STDOUT" "Release dry-run failed: npm run prepublishOnly" "output"
+  assert_not_contains "$STDOUT" "npm pack" "output"
+}
+
+test_a_private_package_is_reported() {
+  pkg_repo main
+  printf '{"name":"demo","version":"1.2.3","private":true}\n' > package.json
+  git add package.json && git commit --quiet -m "private"
+  stub_pm bun 0
+  prepare
+  assert_contains "$STDOUT" "WARNING: package.json is marked private" "output"
+}
+
+test_the_run_leaves_the_tree_and_tmpdir_clean() {
+  pkg_repo main
+  stub pnpm <<'EOF'
+while [ $# -gt 0 ]; do
+  if [ "$1" = "--pack-destination" ]; then echo tarball > "$2/demo-1.2.3.tgz"; echo "packed into $2"; fi
+  shift
+done
+EOF
+  prepare
+  assert_eq 0 "$STATUS" "exit status"
+  assert_contains "$STDOUT" "packed into $TMPDIR/release-pack." "output"
+  assert_eq "" "$(git status --porcelain)" "work tree"
+  assert_eq "" "$(find "$TMPDIR" -maxdepth 1 -name 'release-pack.*')" "leftover pack directory"
 }
 
 test_failing_dry_run_exits_1() {

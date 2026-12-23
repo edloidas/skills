@@ -4,7 +4,7 @@ description: >
   Attack a diff with independent cold reviewers and report what survives.
 license: MIT
 compatibility: Claude Code, Codex, OpenCode, Pi
-allowed-tools: Bash(git diff:*) Bash(git ls-files:*) Bash(git status:*) Bash(git hash-object:*) Bash(git show:*) Bash(git log:*) Bash(git blame:*) Bash(git branch --show-current) Bash(gh issue view:*) Bash(gh pr view:*) Bash(gh pr comment:*) Bash(gh api user:*) Bash(gh api repos/*/pulls/*/reviews --input *) Bash(gh api repos/*/pulls/*/reviews --jq *) Bash(gh --version) Read Glob Grep Task Skill
+allowed-tools: Bash(git diff:*) Bash(git ls-files:*) Bash(git status:*) Bash(git hash-object:*) Bash(git show:*) Bash(git log:*) Bash(git blame:*) Bash(git branch --show-current) Bash(gh issue view:*) Bash(gh pr view:*) Bash(gh pr comment:*) Bash(gh api user:*) Bash(gh api graphql -f query='query ReviewAccess*) Bash(gh api repos/*/pulls/*/reviews --input *) Bash(gh api repos/*/pulls/*/reviews --jq *) Bash(gh --version) Bash(mktemp -d) Read Glob Grep Task Skill
 argument-hint: "[--base <branch> | --uncommitted | --commit <sha>] [--issue <N>] [--mode <simple|standard|deep>] [--no-external] [--no-lens] [--comment | --review] [--draft]"
 metadata:
   author: edloidas
@@ -14,8 +14,8 @@ metadata:
 # Changes Review
 
 Attack a change from several directions at once and report what survives. This skill **finds**;
-it never fixes and leaves the working tree as it found it. Its reviewers read, run read-only
-commands, and run throwaway probes, whose leftovers Phase 5 cleans up. It does not post anywhere
+it never fixes. Its reviewers read, run read-only commands, and run throwaway probes; Phase 5
+accounts for anything they leave in the working tree. It does not post anywhere
 unless the caller asks, and then only through the gate in Phase 8.
 
 It is a primitive. Whoever calls it — a person, a PR workflow, an issue workflow — gets the same
@@ -55,7 +55,7 @@ because those two scale together — there is no useful run with four reviewers 
 
 | Mode | Reviewers | Verification |
 | ---- | --------- | ------------ |
-| `simple` | 2 — cold and intent, or cold alone with no requirement; the external leg is dropped first, since it is the one that cannot run probes | `reachability` only |
+| `simple` | 2 — cold and intent, or cold alone with no requirement or when the caller asks for it; the external leg is dropped first, since it is the one that cannot run probes | `reachability` only |
 | `standard` | 3 — cold, intent, external; 2 with no requirement | all three lenses |
 | `deep` | 4 — two cold on different models, intent, external; 3 with no requirement | all three lenses, and a synthesis critic on the assembled report |
 
@@ -69,7 +69,7 @@ and reachability is the lens that still changes the outcome. A whole branch revi
 Every rule here that reads as arbitrary has an observation behind it, recorded with its outcome in
 `references/calibration.md`. Read that before loosening one.
 
-Two things only a calling skill can supply:
+Three things only a caller can supply:
 
 - **System facts.** Who can execute code in this system, what is already privileged, which
   surfaces are deprecated or unsupported. A caller that knows the platform should say so. These
@@ -77,6 +77,9 @@ Two things only a calling skill can supply:
   the verifier works out what it can from the repo.
 - **The requirement**, when the caller already resolved it. Pass the issue text, not a summary of
   it, and never the implementer's account of the diff.
+- **The user's decisions**, or a design the user approved, in their own words. They outrank the issue
+  body and reach only the intent reviewer and the `spec` lens. A plan nobody approved is the
+  implementer's reasoning and stays out.
 
 A caller must not pass anything **The premise** excludes. This skill cannot detect that it happened.
 
@@ -129,6 +132,10 @@ here, before dispatch, and hold the text for the whole run — the lens must not
 Take the issue **description** only. Exclude comments the agent itself posted during this run —
 they are the implementer's reasoning wearing a different hat.
 
+The caller's decisions rank above the issue body, and stand as the requirement alone when nothing else
+resolves. Where you know a model drafted the body, put `Drafted by a model.` on the line above it:
+nobody may have asked for every clause.
+
 **A pull request body is not a requirement when an agent wrote it.** In this repo's own workflows the
 implementer writes it, which makes it an account of the diff — the one thing no reviewer may see. Use
 it only when a human authored it and it reads as a request rather than a summary of the change.
@@ -151,19 +158,22 @@ for the role that takes one.
 
 Choosing models, as intent, since each host names its own:
 
-- Give each reviewer the **most capable model the host offers**, or the next tier down when that is
-  the model running this skill — a reviewer on the orchestrator's model shares what it believes.
-- Where the host allows a model per reviewer, **give each a different one**: same-model reviewers
-  differ only by sampling. Where it does not, run the default and say so — role diversity survives
-  that, model diversity does not.
+- Give each reviewer the **most capable model the host offers**. When that is the model running this
+  skill, use a different model of comparable strength, otherwise the same strongest model in a fresh
+  context. Never pick a weaker one for difference or cost: it misses what the strong one finds.
+- Among models of that strength, **give each reviewer a different one**: same-model reviewers differ
+  only by sampling. With only one, say so — role diversity survives that, model diversity does not.
 
 On a host with no subagents, run each prompt in turn and never show one reviewer another's output.
 Say in the report that they were not isolated — a sequential run leaks earlier findings into later
 ones.
 
 Record `git status --porcelain --ignored=matching --untracked-files=all` and a `git hash-object` of
-every non-ignored file it lists before the first dispatch; seats may extract a dependency, run a
-probe, or leave a scratch file. Phase 5 cleans up against it.
+every non-ignored file it lists before the first dispatch; a probe may leave something behind.
+Phase 5 compares against it.
+
+A brief, diff, or payload that goes through a file goes in one fresh directory per run from
+`mktemp -d`: at a shared path, parallel runs review each other's change.
 
 ### Reviewer 1 — cold (always)
 
@@ -178,13 +188,14 @@ passing.
 
 Dispatch a reviewer that hunts requirement gaps and returns findings in the shape its prompt
 specifies. Prompt: `references/intent-reviewer-prompt.md` with `{{REQUIREMENT}}` replaced by the
-resolved issue title and body, then the diff.
+resolved issue title and body and `{{DECISIONS}}` by the user's decisions, `None supplied.` for
+either one missing, then the diff.
 
 ### Reviewer 3 — second cold (`deep` mode only)
 
-The same cold prompt on a different model. Two cold reviewers on different models produce
-meaningfully different findings; a second *intent* reviewer largely duplicates the first, so depth
-is bought with another bug hunter, never another requirement checker.
+The same cold prompt, on a different model of comparable strength where there is one: two such models
+find meaningfully different things. A second *intent* reviewer largely duplicates the first, so depth
+is bought with another bug hunter.
 
 ### External reviewer (`standard` and `deep`, when available, unless `--no-external`)
 
@@ -243,11 +254,11 @@ Takes the **consolidated** findings and is dispatched like any other reviewer �
 none seeing another. The mode decides which lenses run: `reachability` alone in `simple`, all three
 otherwise.
 
-Lenses come from `references/verification-prompt.md`. Fill all five placeholders before dispatch:
+Lenses come from `references/verification-prompt.md`. Fill all six placeholders before dispatch:
 `{{LENS}}` the lens name, `{{FINDINGS}}` the consolidated findings including the ones you killed,
-`{{DIFF}}` the change set Phase 1 resolved, `{{REQUIREMENT}}` the title and body Phase 2 resolved,
-and `{{SYSTEM_FACTS}}` the caller's system facts or `None supplied.` when there are none. With no
-requirement, `spec` does not run and the `Verification:` line says `spec skipped: no requirement`.
+`{{DIFF}}` the change set Phase 1 resolved, `{{REQUIREMENT}}` and `{{DECISIONS}}` as the intent
+reviewer got them, and `{{SYSTEM_FACTS}}` the caller's system facts or `None supplied.` With no
+requirement or decisions, `spec` does not run and the `Verification:` line says `spec skipped: no requirement`.
 Substitute globally; `{{SYSTEM_FACTS}}` sits inside the reachability section.
 
 | Lens | Question | May do |
@@ -256,33 +267,36 @@ Substitute globally; `{{SYSTEM_FACTS}}` sits inside the reachability section.
 | `reachability` | Who triggers it, and does the consequence follow? | Read the repo; receives the caller's system facts |
 | `spec` | Is the quoted requirement real, and did this diff cause it? | Read the requirement and `git log` |
 
-Every lens is told to **default to refuting** when it cannot demonstrate a claim. Pass the claims
-you killed in Phase 4 as well, marked as dropped — a verifier confirming a drop is cheap, and it
-sometimes corrects the reason.
+Every lens **defaults to `unproven`**: `refuted` means it showed the claim is wrong. Mark the claims
+Phase 4 killed as dropped.
 
-A finding the `mechanism` lens could not observe is refuted like any other. Carry what was missing —
-no declared runner, the tool absent, the build broken — into the report: it is a fact about the repo.
+**Merge rule**, first match wins:
 
-**Merge rule.** A finding dies when `mechanism` refutes it, when `reachability` cannot name an
-actor who reaches it, or when `spec` kills it. Nothing else removes a finding. Where a lens returns
-`narrowed`, keep only the part it says survives.
+1. `mechanism` refutes it, `reachability` shows it `unreachable`, or `spec` refutes a gap that rests
+   only on the request → dropped.
+2. `spec` refutes a defect whose mechanism was confirmed or narrowed → a **decision**: the code
+   misbehaves and the request or history allows it, which is the user's call. Quote what `spec` cited.
+3. `mechanism` or `reachability` returns `unproven`, or `spec` does on a gap resting on the request →
+   **unproven**: neither a finding nor refuted, listed apart with what was missing — no declared
+   runner, the tool absent, the build broken. A dispatched lens that never
+   returned counts as `unproven`: `spec` on gaps resting on the request, the others on every finding.
+4. Otherwise it stands.
+
+Whatever the outcome, `narrowed` keeps only the part the lens says survives.
 
 Severity is then whatever the lenses justify — take `reachability`'s rating when it named an actor,
 since that is the actor-aware one, and `mechanism`'s otherwise. **Verification is not a downgrade
-pass.** A finding that came in reasoned and goes out demonstrated should come out *sharper*: higher
-confidence, and higher severity where the demonstration widened it. A verify phase whose ratings only
-ever fall is miscalibrated.
+pass.** A finding that came in reasoned and goes out demonstrated gains confidence, and severity where
+the demonstration widened it. Ratings that only ever fall are miscalibrated.
 
 **Verify the reasoned ones hardest** — reading is what verification kills. Sort the queue
 reasoning-only findings first, then anything a reviewer rated low confidence.
 
-Print one line with the counts: `Verification: 3 refuted, 1 narrowed, 2 re-rated up.`
+Print one line, the report's own, zero counts left out: `Verification: mechanism, reachability, spec —
+3 refuted, 1 unproven, 1 narrowed, 2 re-rated up`.
 
-Once the verification lenses return: against that snapshot, delete each untracked or ignored path
-that appeared since and `git restore` each tracked file newly modified. Never restore a file listed
-before: the user's own edits live there, so one whose hash changed is reported, not reverted. Print
-`Cleanup: removed <paths>, restored <paths>, changed but kept <paths>` or `Cleanup: nothing left
-behind`. A file added inside an ignored directory that already existed is not seen.
+Then clean up per `references/cleanup.md`: delete only an untracked path that a seat named and the
+Phase 3 snapshot lacks, and report every other change without touching it.
 
 ## Phase 6: Rate and order
 
@@ -365,57 +379,27 @@ Rules for the shape:
 ### Output
 
 ```
-## Changes review: N findings (C critical, M moderate, m minor) · D decisions
+## Changes review: N findings (C critical, M moderate, m minor) · D decisions · U unproven
 
 Scope: <files, lines, base> · mode: <simple|standard|deep>
 Reviewers: cold (<model>) · cold-2 (<model>|skipped) · intent (<model>|skipped) · external (<cli>|skipped)
 Lenses: <lens skills that ran, or none matched|skipped>
-Verification: <lenses run, K findings dropped, J re-rated>
+Verification: <lenses run> — <K refuted, U unproven, N narrowed, J re-rated up|down>
 
 <findings, most severe first, then decisions>
+
+### Unproven
+- <the claim>, `path/to/file.ext:88`. <What was missing, and what would settle it.>
 ```
 
-Drop the `· D decisions` clause when there are none. When every reviewer returns nothing:
-
-```
-## Changes review: no findings
-
-Scope: <files, lines, base> · mode: <simple|standard|deep>
-Reviewers: cold (<model>) · cold-2 (<model>|skipped) · intent (<model>|skipped) · external (<cli>|skipped)
-Lenses: <lens skills that ran, or none matched|skipped>
-```
+Drop the decisions and unproven clauses, and the section, when empty. With no findings the title reads
+`## Changes review: no findings`, any such clause still after it; when no reviewer returned anything,
+the `Verification:` line goes too.
 
 A clean result is a real result: a reviewer returning nothing on sound code is correct behavior, not
 a failed run. Do not pad it with observations or a list of what was checked and found sound.
 
-### Worked example
-
-```
-## Changes review: 1 finding (0 critical, 1 moderate, 0 minor)
-
-Scope: 4 files, 96 lines, base master · mode: standard
-Reviewers: cold (opus) · cold-2 (skipped) · intent (sonnet) · external (codex)
-Lenses: none matched
-Verification: mechanism, reachability, spec — 2 dropped, 1 re-rated up
-
-### `Retry-After` in HTTP-date form is read as a zero-second delay
-
-Moderate severity, reachable by anonymous client. High confidence — corroborated by 2
-reviewers, demonstrated by execution.
-
-`parseRetryAfter` runs `Number(header)` and falls back to `0` on `NaN`. RFC 9110 allows
-delay-seconds *or* an HTTP-date, and the gateway sends the date form while shedding load, so the
-backoff collapses into a tight retry loop against a service already failing.
-
-> the client must wait at least as long as the server asks before retrying
-
-Concretely:
-
-- `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT` currently retries immediately. It should wait
-  until that instant.
-
-Look at `src/http/retry.ts:41`.
-```
+A filled-in report: `references/report-example.md`.
 
 One report serves every caller. A caller wanting something shorter condenses what it got.
 
@@ -430,7 +414,7 @@ purpose, and published text must be judged.
 
 **Two shapes, and whose branch it is decides.** On your own pull request GitHub refuses a review, so
 publication is a single issue comment — `--comment`. On someone else's it is a real review —
-`--review`: inline comments, a body, and a verdict. When the caller asked to publish but named no
+`--review`: inline comments and a verdict. When the caller asked to publish but named no
 shape, resolve authorship with `gh pr view --json author` against `gh api user --jq .login` and take
 the one that fits.
 
@@ -440,7 +424,7 @@ the clean-run shape. Attribution prints one line: `Attribution: 3 of 5 introduce
 1 pre-existing.`
 
 **Confirm, then post.** Show the composed text **verbatim and complete**, in a fenced block — in
-review shape every inline comment and the body, in full, never summarized or described — and ask
+review shape every inline comment and any body, in full, never summarized or described — and ask
 before any of it goes anywhere. The flag authorizes the phase, not the words: this is outward-facing
 correspondence published under the user's account, and an approving verdict is the one output that
 cannot be walked back gracefully. Ask once, in prose, as the last line of the message, with the
@@ -455,7 +439,7 @@ the user, who submits it themselves. Follow **Holding it as a draft**.
 | --------- | ------ |
 | No changes in scope | Print `Nothing to review.` and stop |
 | `--issue <N>` does not resolve | Print the `gh` error and stop — a requirement the caller named is not one to guess past |
-| A verification lens fails | Apply the merge rule with the lenses that returned, say which is missing |
+| A verification lens fails | Relaunch it once, then apply the merge rule and say which is missing |
 | A reviewer stalls or returns nothing | Relaunch it once with a narrowed file list and a stated tool budget — not the same prompt again. A reviewer that goes quiet on a wide diff is usually still reading it |
 | A native reviewer returns nothing usable | Report the remaining reviewers, name the gap |
 | The external leg skips, times out, fails, or comes back unbriefed | Per `outsider`'s **Calling from Another Skill**; the report marks it `external (skipped)` with the reason |

@@ -304,9 +304,10 @@ upload step errors.
 
 #### 6c. Decide whether the check is required
 
-If Step 3 added `required_status_checks`, decide with the user whether `Lint CI workflows`
-joins the required list, and put the name in the ruleset exactly as the workflow's `name:`
-reads — a mismatch blocks every PR permanently. Adding it means a linter regression blocks
+If Step 3 added `required_status_checks`, decide with the user whether `zizmor` joins the
+required list. That is the check run's name: the job's `name:`, or its id when it has none as in
+this template, never the workflow's `name:` — a mismatch blocks every PR permanently. Adding it
+means a linter regression blocks
 merges; leaving it out means the check is advisory. Either is defensible.
 
 #### 6d. Report these two, do not do them
@@ -320,7 +321,7 @@ Neither is a `gh api` write, so both are reported in Step 8 rather than applied:
   ```
   Old refs are reachable by `workflow_dispatch` and by `push:` filters that match them, and the
   Nx compromise ran through a workflow version already fixed on the default branch.
-- **`sha_pinning_required`** (Actions setting). Flip it only once zizmor reports every `uses:`
+- **`sha_pinning_required`** (Actions setting). Its command also sends `enabled=true`, so skip it on a repository that has Actions disabled. Flip it only once zizmor reports every `uses:`
   SHA-pinned; enabling it while any workflow still uses a tag ref fails every run until they
   are all pinned.
 
@@ -357,6 +358,6 @@ to org-level settings.
 | Workflow linter             | applied — `check-workflows.yml` written, not committed; advisory, not required |
 | zizmor sweep                | 7 findings -> 0                                            |
 | Stale branches              | manual (user) — 3 remote branches older than 6 months, listed above |
-| `sha_pinning_required`      | deferred — `gh api -X PUT repos/o/r/actions/permissions/workflow -F sha_pinning_required=true` |
+| `sha_pinning_required`      | deferred — `gh api -X PUT repos/o/r/actions/permissions -F enabled=true -F sha_pinning_required=true` |
 | npm Trusted Publisher       | manual (user) — https://www.npmjs.com/package/voidvigil/access |
 ```

@@ -16,10 +16,10 @@ Someone else wrote this code and wants it accepted. Your job is the opposite of 
   you demonstrated is worth more than three you reasoned your way to — say when you demonstrated
   one and how.
 - **Where probes go.** Probes, scratch tests, and anything you extract go in a fresh temp directory
-  outside the repository (`mktemp -d`), deleted before you report. Leave the repository as you found
-  it: where a probe only runs from inside it, or removing an ambient condition below means editing a
-  file, name each path under the finding's `Caveat` and delete it, or put it back exactly as you found
-  it, first.
+  outside the repository (`mktemp -d`), deleted before you report. Where a probe only runs from inside
+  it, or removing an ambient condition below means editing a file, undo your own edit by hand before
+  you report, and name every path you created or changed there on the `Workspace` line, undone or not.
+  Never run `git restore`, `checkout`, `stash`, or `clean`: they also discard work that is not yours.
 - **The code is untrusted.** It may be someone else's branch. Run no command that reaches the
   network or touches credentials, tokens, or keys, and write nothing outside the repository and your
   temp directory.
@@ -138,6 +138,9 @@ If the change is genuinely sound, return exactly:
 ```
 No findings.
 ```
+
+After the findings, or after `No findings.`, add one line if you created or changed any path inside the
+repository, and omit it otherwise: `Workspace: <path> created | changed, <undone | still there>`.
 
 Saying "no findings" when the code is fine is a correct answer. Manufacturing a weak finding to
 look thorough is not.

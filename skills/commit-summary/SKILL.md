@@ -5,8 +5,8 @@ description: >
   diff.
 license: MIT
 compatibility: Claude Code, Codex, OpenCode, Pi
-allowed-tools: Read Grep Bash(git status:*) Bash(git diff:*) Bash(git log:*) Bash(git show:*) Bash(git blame:*)
-argument-hint: "['staged only', instructions, or empty]"
+allowed-tools: Read Grep Bash(git status:*) Bash(git ls-files:*) Bash(git diff:*) Bash(git log:*) Bash(git show:*) Bash(git blame:*)
+argument-hint: "['staged only', 'since <commit>', commit, range, instructions, or empty]"
 metadata:
   tier: routed
 ---
@@ -26,21 +26,29 @@ owns the subject.
 
 | Argument | Behavior |
 | --- | --- |
-| (empty) | Analyze staged + unstaged changes |
+| (empty) | Analyze staged, unstaged, and untracked changes |
 | `staged only` | Analyze the index only |
+| `since <commit>` | Analyze everything after that commit as one change: the commits since, plus staged, unstaged, and untracked changes |
 | a commit ref | Analyze that commit |
+| a range, `<a>..<b>` | Analyze the commits in it, and nothing uncommitted |
+| any of these, then `-- <files>` | Analyze only those files: the caller commits nothing else, so leave the rest out of the body |
 | anything else | Treat as additional instructions or context |
 
 ## Step 1: See the change
 
 ```bash
 git status --short
-git diff
-git diff --cached
+git diff; git diff --cached                # (empty); staged only: the second alone
+git diff <commit>                          # since <commit>: committed, staged and unstaged together
+git show <ref>; git diff <a>...<b>         # a commit ref; a range, from where b left a
+git ls-files --others --exclude-standard   # (empty) and since: no diff shows these, so read them
 ```
 
+With a file list, append `-- <files>` to each command.
+
 Read the actual hunks, not just the stat. You need the semantics of the edit to
-weigh it.
+weigh it. Under `since`, a `wip:` subject says nothing about the change, and history that dates a
+defect is searched from `<commit>` back, not from `HEAD`.
 
 ## Step 2: Weigh the change
 

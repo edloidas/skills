@@ -106,14 +106,15 @@ than reading.
 
 ```bash
 <test command>                              # baseline: green? how long for how many tests?
-<test command> --shuffle --repeat=5         # randomize order and repeat — flags differ, below
+(for i in 1 2 3 4 5; do <test command> <shuffle flag> || exit; done)   # five random orders
 tmp=$(mktemp -d)                            # coverage output goes here, never into the repo
 <test command> --coverage --coverage-directory "$tmp"   # then read lines, not the %
 ```
 
-Order-and-repeat flags by runner: vitest `--shuffle --repeat=N`, jest `--randomize`, bun
-`--randomize --seed=N --rerun-each=N`, JUnit random order via its `testclass.order.default`
-property. A wrong flag aborts the run, and the audit then skips its only evidence-backed
+Shuffle flags by runner: vitest `--sequence.shuffle` (vitest 1 to 5; there is no `--shuffle`), jest
+`--randomize`, bun `--randomize`, JUnit random order via its `testclass.order.default`
+property. Repeat with the loop, which stops at the first red run and keeps its exit code: vitest's own `--repeats=N` exists only from version 5 and repeats
+each test in place, so it never tries a second order. A wrong flag aborts the run, and the audit then skips its only evidence-backed
 step — check `--help` before reporting this one as not applicable.
 
 The coverage output flag differs too — vitest `--coverage.reportsDirectory`, jest
@@ -406,7 +407,7 @@ Verification, in order:
 
 ```bash
 <test command>                              # full suite green
-<test command> --shuffle --repeat=5         # rewrites and deletions didn't add coupling
+(for i in 1 2 3 4 5; do <test command> <shuffle flag> || exit; done)   # §2b — no coupling added
 ```
 
 Then **mutation spot-check** every Rewrite. This is not the audit's §2c matrix again — that

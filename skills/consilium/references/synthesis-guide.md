@@ -44,6 +44,9 @@ Rank on the frame's own constraints and success, best first. Rules:
 
 - **A `Blocking` objection that stands rules a candidate out.** A `Blocking` one answered by a design
   note does not — rank the candidate as adjusted and name the adjustment.
+- **A preference ranks; it never rules out.** An objection whose only ground is a hedged wish is
+  `Material` at most, and the report repeats the wish with its hedge: "probably" in the source does not
+  become "must" in the options, the decision, or the next steps.
 - **Re-rate by bearer.** An objection borne by the `implementer` alone outranks nothing borne by an
   `end user` or `external consumer`, whatever its stated severity.
 - **Count `Material` objections, do not sum them.** Three shallow ones do not outweigh one that reaches

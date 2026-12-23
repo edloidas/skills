@@ -1,12 +1,12 @@
 # Recheck prompt
 
-Dispatched once per pull request in the recheck set (Phase 0): your verdict stands and the head
-moved, or other people commented since. Fill the bracketed parts. The agent posts nothing.
+Dispatched once per pull request in the recheck set (Phase 0), beside the triage agents: your
+verdict stands and the head moved, or other people commented since. Fill the bracketed parts. The agent posts nothing.
 
 Each `PROPOSAL` maps to a Phase 3 row: `CLEAN` with AUTO-FIX items is the fold row, `CLEAN` with
 nothing left is the approve row, `FINDINGS` is the request-changes row with those points — posted as
 a `COMMENT` when the reviewer's earlier request still stands, per `acting.md` — and `DEEP` runs
-Phase 4 and then Phase 5 for that row. Every row also resolves the reviewer's settled threads, per
+Phase 4 once a reply names it. Every row also resolves the reviewer's settled threads, per
 `acting.md`, and lists how many.
 
 The reviewed head and the published feedback come from your own reviews — the last `commit_id` is
@@ -56,6 +56,7 @@ VERDICTS: <table: finding in plain words | verdict | file:line | thread id | wai
 PROPOSAL: CLEAN (every blocker and major FIXED, ALREADY-SO, or AUTHOR-DECLINED with an argument
           that held; only AUTO-FIX items left: <exact changes>) | FINDINGS (<the points a new
           review would make>) | DEEP (the update opened new ground: <what>)
+OTHER REVIEWERS: <any change request by someone else still open: whose, and what it asks; or none>
 CI: <state on the current head>
 STATE: <clone back on <branch>, clean | what is left>
 ```

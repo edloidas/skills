@@ -22,7 +22,6 @@ query($owner: String!, $repo: String!, $pr: Int!) {
       author { login }
       baseRefName
       headRefOid
-      viewerCanUpdate
       reviewThreads(first: 100) {
         nodes {
           id
@@ -33,6 +32,8 @@ query($owner: String!, $repo: String!, $pr: Int!) {
           originalLine
           diffSide
           subjectType
+          viewerCanReply
+          viewerCanResolve
           comments(first: 50) {
             nodes {
               id
@@ -66,7 +67,7 @@ Why each addition earns its place:
 | `originalLine` | `line` is null on an outdated thread, so without this the location is lost exactly when `isOutdated` makes it interesting |
 | `subjectType` | `LINE` or `FILE`. A file-level comment has no line to anchor a reply to |
 | `pullRequest.author.login` | Against `gh api user --jq .login`, this decides which side you are on |
-| `viewerCanUpdate` | Whether resolving is permitted. Check before attempting, not after failing |
+| `reviewThreads.nodes.viewerCanReply`, `viewerCanResolve` | Whether you may answer and close this thread. Both are fields of the thread, and only there; the pull request's own `viewerCanUpdate` is about editing the pull request. Check before attempting, not after failing |
 
 **Do not filter `isResolved` out of the fetch.** Fetch everything and filter in the posture step. A
 resolved thread is still evidence — it is how `already-addressed` gets established, and under
@@ -132,5 +133,5 @@ rendered frame replies with its measurement, and the frame stays in the operator
 post a general comment to host the image and link it from the reply — that puts an unthreaded
 comment on the pull request for every reader, to serve one thread.
 
-Resolving requires write access. `viewerCanUpdate` answers that before the attempt — a failed
+The thread's `viewerCanResolve` says whether that will work, before the attempt — a failed
 mutation after a posted reply leaves the thread half-answered.

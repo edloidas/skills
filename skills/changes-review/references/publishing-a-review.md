@@ -31,8 +31,9 @@ worse than the format it replaces. Everything below is arranged so the register 
 Mechanical on purpose. It is what stops composition from being style mimicry.
 
 - **No demonstration, no section.** A finding that survives verification but carries no reproduction
-  the reader can run gets one sentence in the closing paragraph, flagged as unverified with the
-  reason. Never a section of its own.
+  the reader can run gets one sentence in the closing paragraph, or in a review's body, flagged as
+  unverified with the reason. Never a section of its own. An unproven finding goes out as a question or not at all — see
+  the verdict table.
 - **No attribution, no section.** Establish for every claim whether this branch introduced the
   blamed code or the base already had it. `git blame` and `git diff <base>...HEAD` settle it; there
   is no third answer. It is written into the claim only where the base had it — see **What comes
@@ -62,6 +63,9 @@ blind to the base by design, so they cannot do it — only this phase can.
 
 ## Length
 
+These budgets are for the issue-comment shape, where a finding has to stand alone. In review shape the
+line carries the context and a comment is one or two sentences — **Publishing as a review**.
+
 Sizes are ceilings, not targets — a range with a floor gets filled to the floor. Budget by what the
 author has to do, not by severity words:
 
@@ -85,7 +89,7 @@ result. Those are the operator's decision inputs and stay in the operator report
 Severity survives as **placement**: the one needing a change before ship goes first and is
 introduced as such.
 
-**In, always:**
+**In, always, in issue-comment shape:**
 
 - **A heading written as the claim in a sentence.** Not a noun phrase, not a label.
 - **The consequence first, in the issue's own terms, then the mechanism that produces it — to the
@@ -105,8 +109,8 @@ introduced as such.
 | The attribution clause, inline in the claim | The base already had the blamed code, or part of it. New on this branch is what a reader assumes and needs no sentence |
 | A suggested fix, offered as an option | The fix is not the plain inverse of the claim. "The guard is inverted" needs no fix paragraph; "use `pointerdown` instead" does |
 | An explicit withdrawal, one clause | An earlier round of this review said something this round found wrong. A review that visibly corrects itself is cheaper to trust |
-| A lead paragraph | Two or more findings. One sentence, to the author, on which need a change and which are judgement calls, one on what held up in the issue's terms. Standing is a clause inside it — `I ran the AppRoot story in Storybook` — never a paragraph: each reproduction below is the proof of method |
-| A closing paragraph | Grouped minors or unverified residue exist. One sentence per minor, one for the residue with why it could not be shown |
+| A lead paragraph | Issue-comment shape only, with two or more findings. One sentence, to the author, on which need a change and which are judgement calls, one on what held up in the issue's terms. Standing is a clause inside it — `I ran the AppRoot story in Storybook` — never a paragraph: each reproduction below is the proof of method |
+| A closing paragraph | Issue-comment shape only, when grouped minors or unverified residue exist. One sentence per minor, one for the residue with why it could not be shown |
 
 ## Order
 
@@ -117,7 +121,8 @@ not to land it. The lead paragraph's opening sentence gives the reader the shape
 
 ## Where to post, and under whose name
 
-Nothing posts before the confirmation gate in the skill's Phase 8 has been answered.
+Nothing posts before the confirmation gate in the skill's Phase 8 has been answered, or the caller's own
+gate when a calling skill publishes by this file.
 
 Post as an **issue comment**, not a review: GitHub refuses a review on your own PR, and the common
 case is a branch you opened.
@@ -170,23 +175,19 @@ overridden here — say so if it comes up rather than silently complying.
 
 Voice is not free of the author. Both calibration rounds read as first-person prose from the account
 that posted them. The rules above are all about **substance** — demonstration, attribution,
-withdrawal, open decision — and those transfer to anyone. Cadence is the caller's: on someone
-else's pull request it is pr-review's `references/review-voice.md`. pr-review passes its path; on a
-direct `--review`, read it from the installed pr-review skill. Wherever no voice file is in hand —
-a direct `--comment`, or pr-review missing — prescribe nothing beyond *write plainly and lead with
-the point*, which `edloidas:markdown-writing` already says, addressed to the author in the first person
-and in the language the repository's pull requests use.
+withdrawal, open decision — and those transfer to anyone. Cadence is the caller's: follow the voice
+rules it supplies. Without any, write plainly and lead with the point, addressed to the author in the
+first person and in the language the repository's pull requests use.
 
 ## Publishing as a review (someone else's pull request)
 
 On a branch you did not author, publication is a GitHub review rather than one comment: the findings
 sit next to the code and the whole thing carries a verdict. Everything above still applies — the
-gate, the attribution, the length budget. Only the container changes.
+gate, the attribution. The container changes, and so does the length.
 
 **One inline comment per finding**, anchored to the line it concerns. Minors do not each get one:
-group them into a single comment anchored at the first of them, and open it by saying so — `Three
-small ones, grouped.` A reader counts comments, and eight reads as a review where fifteen reads as a
-wall.
+group them into a single comment anchored at the first of them, one sentence each. A reader counts
+comments, and eight reads as a review where fifteen reads as a wall.
 
 **Anchoring is constrained by the diff.** A comment can only sit on a line the pull request touches.
 Use `side: RIGHT` for added or changed lines, `side: LEFT` for a claim about a line the branch
@@ -194,18 +195,37 @@ removed. When a finding's line falls outside the diff — a consequence in a fil
 touched — it belongs in the body. Never anchor it to the nearest line the API happens to accept:
 that sends the reader to code that is not the problem.
 
-**The body is not a summary of the inline comments** and never repeats a finding's text. It is the
-lead and closing paragraphs from **What comes out, and what goes in** and nothing else: which
-comments you would not merge without, how the rest group, what was deliberately excluded and why,
-and unverified residue in one sentence. The account of what was run stays in the operator report.
+**Each inline comment is one or two plain sentences**: what goes wrong and how to see it, or the
+question. No heading, and no quote of the line it sits on. A snippet or suggestion block may follow when
+the fix is not evident from the sentences.
 
-**The verdict follows from what survived**, never from how many findings there are:
+**No body by default.** A body exists only for what fits no line: a doubt about the whole change, a
+consequence in a file the diff never touches, a claim that could not be checked. It holds that and
+nothing else — no introduction, no count of the comments, no summary of them. What was excluded and
+what was run stay in the operator report. GitHub documents a body as required on `REQUEST_CHANGES` and
+`COMMENT`: send the review without one, and where that is refused send `Comments are inline.` The text
+shown for approval says so.
 
-| What survived | Event |
+A caller that supplies its own voice rules decides wording and length in place of these two paragraphs;
+the gate, attribution, and anchoring still hold.
+
+**The verdict follows from what goes out**, never from how many findings there are:
+
+| What goes out | Event |
 | ------------- | ----- |
-| At least one finding you would not merge without | `REQUEST_CHANGES` |
-| Findings, but every one a judgement call | `COMMENT` |
+| At least one demonstrated finding you would not merge without | `REQUEST_CHANGES` |
+| Anything else: judgement calls, a question, a sentence on something unverified | `COMMENT` |
 | Nothing | `APPROVE` |
+
+An unproven entry goes out as a question to the author when a yes would mean a change before merging,
+which makes the verdict `COMMENT` at least, never `REQUEST_CHANGES` on its own. A lesser one stays in
+the operator's report and does not move the verdict. A calling skill's own verdict rules take precedence.
+
+**A caller may publish later, by this file.** It takes the report without `--review`, checks the claims
+itself, then composes and posts from here. It may drop findings, add a point of its own such as a doubt
+about the whole change, and cap the verdict, for example by ruling out `APPROVE`. What it adds counts in
+the table above, a cap only ever makes the verdict less approving, and the gate, anchoring, and
+confirmation hold as they do here.
 
 `COMMENT` is the honest verdict for a review that found real things, none of them blocking. Do not
 reach for `REQUEST_CHANGES` to signal effort, and do not `APPROVE` around an open question — the
@@ -213,27 +233,14 @@ middle option exists for exactly that.
 
 ### `APPROVE` has its own shape
 
-An approval is not a `REQUEST_CHANGES` with the findings deleted. It publishes **one body and no
-inline comments** — the `comments` array is empty, and nothing carries a line anchor, a `file:line`
-quote, a reproduction snippet, or a measured table. Everything above about anchoring, grouping
-minors, and the body being a map rather than a summary applies to reviews that ask for something;
-an approval asks for nothing, so there is nowhere for a reader to be sent.
+An approval is not a `REQUEST_CHANGES` with the findings deleted. It publishes **no inline comments and
+no text, or one line** — the `comments` array is empty, and nothing carries a line anchor, a
+reproduction, or a measurement. An approval asks for nothing, so there is nowhere to send a reader.
 
-Write it as a conclusion, in **two to four sentences**: that it was verified against the issue and
-approved, and what holds up in behavioural terms — what a user can now do. No headings, no lists, no
-observation about the code: anything the author would want flagged is a suggestion, and the next
-paragraph says where suggestions go.
-
-**What was run stays out of it.** The engines, the probe names, the clean tooling result — the
-author sees CI, and the method earned *your* confidence, not theirs. It goes in the operator report.
-A verification narrative inside an approval reads as asking for credit.
-
-The whole body, on a run of the combobox branch where nothing blocking survived:
-
-```markdown
-Verified against #142 and approving. A chevron tap now opens the popup without raising the keyboard
-on iOS 16 and 17 as well as 18, and a mouse click still lands the caret in the search input as before.
-```
+The one line, when there is one, says what holds up for a user or acknowledges the work in proportion to
+it: `The chevron no longer raises the keyboard on older iOS either, nice.` What was run stays out: the
+author sees CI, and the method earned *your* confidence, not theirs. Anything the author would want
+flagged is a suggestion, and the next paragraph says where those go.
 
 **Non-blocking suggestions do not ride along.** Withhold them, hand them to the operator as their
 own block, and offer a follow-up issue. Anchoring a suggestion to an approved pull request asks the
@@ -241,22 +248,44 @@ author to reopen code nobody needs to revisit, and it makes the verdict ambiguou
 carrying two asks is a `COMMENT` wearing the wrong label. If a suggestion genuinely should gate the
 merge, it was never non-blocking and the verdict is wrong.
 
-Check `viewerCanUpdate` before composing something you cannot submit. Build the payload as JSON and
-submit once, so the comments and the verdict land together rather than as a trickle of notifications:
+Before composing, check what would refuse the submission:
 
 ```bash
-gh api repos/<owner>/<repo>/pulls/<N>/reviews --input review.json
+gh api graphql -f query='query ReviewAccess($owner: String!, $repo: String!, $pr: Int!) {
+  repository(owner: $owner, name: $repo) {
+    isArchived
+    viewerPermission
+    pullRequest(number: $pr) { viewerDidAuthor locked }
+  }
+}' -f owner='<owner>' -f repo='<repo>' -F pr='<N>'
+```
+
+- `viewerDidAuthor` is true → GitHub accepts no verdict but `COMMENT`; use the issue-comment shape.
+- `isArchived` is true → nothing can post.
+- `locked` is true → posting needs a `viewerPermission` of `WRITE`, `MAINTAIN`, or `ADMIN`.
+
+Otherwise go ahead: reading the repository is enough to review it. `viewerCanUpdate` answers a different
+question, whether you may edit the pull request, and is false for reviewers who can post. No field
+promises the submission will land — a repository may reserve approvals and change requests for
+collaborators — so a refusal is a row in the failure table.
+
+Build the payload as JSON, in the run's own temp directory, and submit once, so the comments and the
+verdict land together rather than as a trickle of notifications:
+
+```bash
+gh api repos/<owner>/<repo>/pulls/<N>/reviews --input <run dir>/review.json
 ```
 
 ```json
 {
   "event": "REQUEST_CHANGES",
-  "body": "<the review body>",
   "comments": [
     { "path": "src/components/app-root/app-root.tsx", "line": 71, "side": "RIGHT", "body": "<finding>" }
   ]
 }
 ```
+
+Add `"body"` only when something fits no line.
 
 ### Holding it as a draft
 
@@ -264,7 +293,6 @@ Omit `event` and the same endpoint creates a **pending** review instead of a sub
 
 ```json
 {
-  "body": "<the review body>",
   "comments": [
     { "path": "src/components/app-root/app-root.tsx", "line": 71, "side": "RIGHT", "body": "<finding>" }
   ]
@@ -281,15 +309,15 @@ Keep the verdict out of the payload and put it in the report, one line:
 acceptance case.` The submitting user picks the event; a pre-labelled draft has made that choice for
 them.
 
-Everything else holds: the demonstration and attribution gate, the four-section cap, the length
-budget, one inline comment per finding, minors grouped.
+Everything else holds: the demonstration and attribution gate, no body by default, one inline comment
+per finding, minors grouped.
 
 - One pending review per account per pull request; a second returns 422. Before composing, run
   `gh api repos/<owner>/<repo>/pulls/<N>/reviews --jq '.[] | select(.state=="PENDING") | .id'`. One
   found is the failure-table row; deleting it (`gh api -X DELETE .../reviews/<id>`) happens only when
   the user asks for it.
-- The body rides on the pending review into the Finish your review box. Print it in the report as
-  well, so nothing has to be recomposed if that box comes up empty.
+- A body, when there is one, rides on the pending review into the Finish your review box. Print it in
+  the report as well, so nothing has to be recomposed if that box comes up empty.
 - This works on your own pull request. GitHub blocks approving your own branch at submit time, not
   holding a draft on it — say in the report that `COMMENT` is the only event it will accept.
 - No attachment, same as a submitted review (below).
@@ -304,39 +332,17 @@ the issue-comment shape only. In review shape a visual finding publishes as its 
 the frame stays in the operator report — do not post a separate comment to host the image and link
 it from the review, which splits one review across two objects and notifies twice.
 
-### The body that shipped, annotated
+## Every finding fails the gate
 
-From calibration run 4 — eight inline comments, `REQUEST_CHANGES`. What shipped opened with a fuller
-narrative of the method; this is the same body cut to the rules above:
-
-````markdown
-I ran the AppRoot story in Storybook against the current head. The portal plumbing, the theme class
-and the scroll fix all hold — a scroll inside the root is invisible to a capturing `scroll` listener
-on `window` and visible to one on the root, which is what the issue asked for.
-
-Two of the eight comments I would not merge without: the stylesheet situation on `AppRoot` and the
-portal layer's containing block. Both reproduce, and both land on the acceptance case the issue
-names. Three more are shadow-root behaviours the code gets wrong; the small ones are grouped in one
-comment at the end. This excludes the `.light` token selector — reverting it is the right call, and
-its one consequence is in the grouped comment.
-````
-
-| Part | Why it is there |
-| ---- | --------------- |
-| "I ran the AppRoot story in Storybook against the current head" | Standing, in one clause, and the method is not narrated further — each inline comment carries its own reproduction |
-| "The portal plumbing, the theme class and the scroll fix all hold" | What works, before what does not, in the issue's terms. One sentence, not a tour |
-| "Two of the eight comments I would not merge without" | The verdict in prose, and where the rest of the review is. Severity survives here and nowhere else |
-| "This excludes the `.light` token selector" | What was left out and why, so a re-review does not read as a miss |
-
-Nothing in that body restates a finding. Every claim, measurement and reproduction lives in the
-inline comment on the line it belongs to.
+Findings that survived verification but cannot pass the gate still go out: `COMMENT`, with one sentence
+each saying what is suspected and why it could not be shown. Tell the caller which ones and why. The
+clean-run shape would hide them.
 
 ## A clean run
 
-A review that found nothing publishes in the `APPROVE` shape above — the same two to four sentences
-whether it goes out as a review or, on your own pull request, as an issue comment. Never a section
-list of everything checked: on the calibration run a "checked and clear" section drew no response at
-all beyond the closing sentence.
+A review with nothing to send out publishes in the `APPROVE` shape above. On your own pull request, where an
+issue comment has to say something, it is the one line. Never a section list of everything checked: on
+the calibration run a "checked and clear" section drew no response at all.
 
 ## When publication cannot finish
 
@@ -345,13 +351,12 @@ outward-facing thing here, so the safe failure is always silence plus a full loc
 
 | Situation | Action |
 | --------- | ------ |
-| Every finding fails the gate | Publish the clean-run paragraph, and tell the caller which findings were withheld and why |
 | No pull request resolves for the branch | Print the composed text, and say no PR was found |
 | The user declines, or does not answer | Print everything. A declined publication is a normal outcome, not a failed run |
 | `--review` on a pull request the user authored | GitHub refuses it. Fall back to the issue-comment shape and say why |
 | A draft was asked for and a pending review already exists | Print the composed text and the existing draft's id; create nothing, and never clear it to make room |
 | A finding's line is outside the diff | Move it to the review body. Never anchor it to a nearby line the API happens to accept |
-| No write access to the target repository | Print everything and say it cannot post. `viewerCanUpdate` answers this before the attempt |
+| The repository is archived, the conversation is locked to you, or GitHub refuses the submission for anything but a missing body | Print everything and quote the reason. Never retry with a different verdict to get past a refusal |
 | The review submits but a comment is rejected | Say which finding did not land and print it. Do not resubmit the whole review |
 | An attachment is rejected — too large, wrong type, `gh` too old, Enterprise Server | Post the body with the local-path reference removed, and report which frame could not travel. Never post a body whose image reference did not resolve |
 

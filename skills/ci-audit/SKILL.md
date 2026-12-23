@@ -152,9 +152,9 @@ A filled report:
 ## CI audit: 3 workflows, 9 jobs · critical path 8m40s (measured, 20 runs)
 
 ### Gating correctness
-`ci.yml` — `test` is a `node: [20, 22]` matrix and protection requires `test (20)` / `test (22)`. A
-failing leg leaves the `ci-ok` dependent *skipped*, which protection reads as passing. Add a fan-in
-job with a stable name and `if: always()`, require that instead of the legs.
+`ci.yml` — protection requires `ci-ok`, which `needs` the `test` matrix (`node: [20, 22]`) and has no
+`if:`. A failing leg leaves `ci-ok` *skipped*, which protection reads as passing. Give it
+`if: always()` and a step that fails when `needs.test.result != 'success'`.
 
 ### Critical path
 `ci.yml` — `lint`, `typecheck`, `build` are three sequential steps of one job on the critical path

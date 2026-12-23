@@ -96,7 +96,8 @@ body. The requests are shown with the replies at the confirmation.
   answered only with `reject` or `discuss`, and not while that human's reply is a held draft.
 - **A bot whose review is already on this pull request** (`pulls/<N>/reviews`), when the fixes
   change code — logic, tests, an interface, configuration — not only formatting, comments, names,
-  or docs. For Copilot: `gh pr edit <N> --add-reviewer copilot-pull-request-reviewer`.
+  or docs. For Copilot: `gh pr edit <N> --add-reviewer "@copilot"` — the name
+  `gh` takes, not the login its reviews carry; GitHub Enterprise Server does not support it.
 
 Fixes not on the head yet: list the requests under `Re-request:` as pending, for whoever pushes. A
 request GitHub refuses is reported, not retried.

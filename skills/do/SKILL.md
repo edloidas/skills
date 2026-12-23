@@ -77,7 +77,7 @@ Five skills start only when the user types them: `bro`, `editor-config`, `labels
 | Someone else's pull request: review it, or review and land it | `pr-review` | The number or URL. `--land` to approve and merge; `--draft` to hold the review unsent |
 | The review threads on the user's own pull request | `pr-review` | The number or URL; `--fix` when the user wants code changed |
 | Every pull request waiting on the user, or the state of their own | `pr-triage` | `assigned` for the ones waiting on them; `created` for their own; `recheck` for author updates since the last review; `current` for this repo only |
-| A commit message body | `commit-summary` | `staged only` or a commit ref, if named |
+| A commit message body | `commit-summary` | `staged only`, a commit ref, or a range, if named |
 | A lifecycle step: file or create an issue now, branch for #N, commit, snapshot, amend, push, open a PR, merge the user's own PR, link sub-issues or blockers | `issue-flow` | The step, as the user worded it |
 | The open issue backlog, groomed | `issue-triage` | `report` to stop at the plan |
 | Merge or rebase conflicts | `resolve-conflicts` | The PR, if named |
@@ -87,7 +87,7 @@ Five skills start only when the user types them: `bro`, `editor-config`, `labels
 | Write down how to run and observe the project, for agents | `live-probe` | `write-runbook` |
 | Any other Markdown: a README, docs, a PR or issue body | `markdown-writing` | The file or topic |
 | How or why something works, or whether the user's account of it is right | `explain` | The subject |
-| How to approach a problem, which option to pick, a plan to stress-test | `consilium` | The problem and any approach already on the table; `short` for a brief report |
+| How to approach a problem, which option to pick, a plan to stress-test | `consilium` | The problem and any approach already on the table; `short` for a brief report; `panel` when several models or agents are asked for |
 | Verdicts on claims, with no fixes: findings, a plan's assumptions, an objection | `doubt` | The claim set, verbatim |
 | A quick outside opinion on a question or a diff | `outsider` | The question, or `review` |
 | Find what is wrong with a diff, without fixing it | `changes-review` | `--base <branch>`, `--uncommitted`, or `--commit <sha>` |

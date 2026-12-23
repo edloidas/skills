@@ -1,7 +1,9 @@
 # Where Each Host Keeps Its Transcripts
 
-Read in Phase 2. `<encoded-cwd>` is the project's absolute path with every `/` replaced by `-`
-(`/home/me/repo/app` → `-home-me-repo-app`). A session's date is its file's modification time, or
+Read in Phase 2. `<encoded-cwd>` is the project's absolute path with every character that is
+not a letter or a digit replaced by `-` (`/home/me/.config/app` → `-home-me--config-app`). Where no
+directory has that name, match on the `cwd` recorded inside the transcripts before calling the
+project's sessions absent. A session's date is its file's modification time, or
 the first timestamp inside it when the file has none.
 
 | Host | Location | One session is | Project filter |

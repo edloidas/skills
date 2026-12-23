@@ -14,5 +14,8 @@ Current state (C0): `src/assets/tower.glb` is committed, imported with `?url`, t
 `src/assets/catalog.ts`. Works; nothing checks size or naming.
 Severity scale: Blocking — a clean checkout cannot build a playable game · Material — every
 contributor or CI run pays a new setup step or credential · Minor — one extra line per new asset
-Do not modify files; probes go in a fresh temp directory outside the repository, deleted before you report.
+Workspace: do not modify files; probes go in a fresh temp directory outside the repository, deleted
+before you report. If you did create or change a path in the repository, undo your own edit by hand,
+never with `git restore`, `checkout`, `stash`, or `clean`, and name the path in a `workspace:` line just
+above `read:` in your footer, undone or not.
 ```

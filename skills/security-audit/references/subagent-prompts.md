@@ -45,12 +45,13 @@ Read every file under `.github/workflows/`. For each, evaluate:
 2. Workflow-level `permissions:` — must be explicit, default to `contents: read`.
 3. `actions/checkout` — must set `persist-credentials: false` unless the workflow performs `git push`.
 4. `pull_request_target` — flag every use. Critical if it checks out or executes PR-supplied code; safe otherwise.
-5. `actions/cache` keys — must include `${{ github.sha }}` or `hashFiles(...)` for entropy.
+5. `actions/cache` keys — must include `hashFiles(...)` or another high-entropy component; recommend the lockfile hash.
 6. `id-token: write` (OIDC) — restrict to publish/deploy workflows only.
 7. Third-party action sources — list non-first-party actions.
 8. Push-triggered deploys holding secrets — deploy-provider secrets referenced in a broad `push:`-triggered workflow without an `environment:` on the job. Critical for production targets; remediation is owned by the Repo Settings audit (its item 10) — report and cross-reference.
 9. Workflow static analysis in CI — is a workflow linter (zizmor) run on the workflows themselves? Absence is a medium finding: items 1-8 are exactly what such a linter enforces continuously, and a one-off audit does not prevent regression.
 10. Stale branches carrying old workflow versions — a branch whose `.github/workflows/` still contains a vulnerability already fixed on the default branch. `pull_request_target` and `workflow_run` execute the workflow file from the *base* ref, but other triggers can reach a stale ref. High when a stale branch carries a `pull_request_target` checkout of PR code, or a credentialed job that has since been split.
+11. Untrusted event text in `run:` — `github.head_ref` or a `github.event` title, body, message, name, ref, or head_branch expanded with `${{ }}` inside a `run:` or `github-script` block. Critical when the trigger carries secrets or a write token for an outsider's event, high otherwise. The same expression under `env:` is the fix, not a finding.
 
 Read the full checklist at `{{SKILL_DIR}}/references/actions-checklist.md`.
 
@@ -64,6 +65,7 @@ WORKFLOW_TRIGGER_MAP
     file: <relative path>
     push_branches: [<branch>, ...]   # from on.push.branches; "*" for unfiltered; "none" if no push trigger
     pr_branches:   [<branch>, ...]   # from on.pull_request.branches; same conventions
+    check_names:   [<name>, ...]     # one per job: its `name:`, else its id. A matrix job reports one name per leg: values filled into `name:`, or `<name or id> (<value>, ...)` when `name:` has no expression. A job calling a reusable workflow reports `<caller> / <called>`
 ```
 
 Emit one entry per workflow file. This is data, not a finding — do not bin it by severity.
@@ -131,7 +133,7 @@ RULESET_REQUIRED_CHECKS
 - ruleset_id: <id>
   target: branch
   protected_branches: [<branch-pattern-from-ref_name.include>, ...]
-  required_checks: [<context-string>, ...]   # empty list if none
+  required_checks: [<context-string>, ...]   # empty list if none; append ` [app <integration_id>]` when the rule names an app other than GitHub Actions (15368)
 ```
 
 Emit one entry per branch-target ruleset. This is data, not a finding — do not bin it by severity. Step 3 matches `required_checks` against the Workflow Trigger Map and emits the "BLOCKED-PR" finding when a check is required on a branch no workflow triggers on.

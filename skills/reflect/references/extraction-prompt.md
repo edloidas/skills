@@ -39,7 +39,7 @@ For each session:
    | `correction` | bad | The user says the output or an action was wrong and says what to do instead |
    | `retry` | bad | The user re-runs the same skill or asks for the same thing again |
    | `interrupt` | bad | The user stops the run |
-   | `abandoned` | bad | The run ends without its named closing line or report, and nothing later finishes it |
+   | `abandoned` | bad | The run ends before its work is done, and nothing later finishes it. A finished run that only left out its closing line is `skipped-step` |
    | `error` | bad | A tool or command fails and the run works around it, stalls, or misreports it |
    | `skipped-step` | bad | The skill's text requires a step, gate, question or line, and the run did not do it |
    | `contradiction` | bad | The skill's text says one thing and the run did another on purpose, or the text is wrong about the tool, path or host it describes |
@@ -49,7 +49,9 @@ For each session:
    | `clean-run` | good | The run reached its report, honoured its gates, and the user accepted the result without correction. At most one per use |
 
    To judge `skipped-step` and `contradiction`, open the skill's `SKILL.md` and the `references/`
-   file the run should have followed. A step the skill marks optional is not skipped.
+   file the run should have followed, in the version that ran: the skill's base directory is printed
+   where the transcript loads it. Where that version is gone, use the current copy and lower the
+   record's confidence. A step the skill marks optional is not skipped.
 3. Write one record per event. A use with no event gets none; an event that fits two classes gets
    the more specific one.
 

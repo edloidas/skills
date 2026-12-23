@@ -61,10 +61,14 @@ Prefer delegation over re-implementing leaf commands in the root package.
   "test:watch": "vitest",
   "test:ci": "vitest run --coverage",
   "validate": "pnpm check && pnpm build && pnpm test:ci",
-  "release:dry": "pnpm publish --dry-run --no-git-checks",
+  "release:dry": "pnpm validate && pnpm pack --dry-run",
   "prepublishOnly": "pnpm validate"
 }
 ```
+
+`release:dry` packs instead of running `publish --dry-run`, which npm 11 refuses while the current
+version is already published and which runs `postpublish`. `pnpm pack --dry-run` works on pnpm 10.26
+and fails on 10.12; on an older pnpm, use `--pack-destination` with a temp directory.
 
 ## Service / bot / CLI (non-VP)
 

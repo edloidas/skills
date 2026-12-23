@@ -40,7 +40,7 @@ One scale for both sections. Every finding carries one tag; Recommendations are 
 
 | Tag | Meaning | Examples |
 | --- | ------- | -------- |
-| `high` | Wrong today: resolves, runs, or gates something other than what it claims | internal dep pinned to a published version; `test: "exit 0"`; `prepare` running a build; `allowAny: ['*']`; uncommented `shamefully-hoist=true` |
+| `high` | Wrong today: resolves, runs, or gates something other than what it claims | internal dep pinned to a published version; `test: "exit 0"`; `prepare` running a build; `allowAny: ['*']`; uncommented `shamefullyHoist: true` |
 | `medium` | Drift that bites on the next change | shared dep outside the catalog; `catalogMode` unset; root re-implementing leaf scripts; `format` without `format:check` |
 | `low` | Naming, redundancy, or style | `serve` beside `dev`; `.npmrc` lines that restate a default; mixed script runners |
 
@@ -124,7 +124,7 @@ Audit each package against its role's family only; families are not one universa
 | `lint` | Lint, no writes | `check` | Fast preflight gate |
 | `lint:fix` | Lint with writes | `check:fix` | Mutating `check` |
 | `format` | Formatter with writes | `validate` | Slower release gate |
-| `preview` | Preview built output | `release:dry` | Dry-run publish |
+| `preview` | Preview built output | `release:dry` | Validate and pack, no publish |
 
 - One canonical name per concern; flag synonyms (`serve` plus `dev`, `verify` plus `check`)
   unless they do different jobs.
@@ -178,7 +178,7 @@ rule below.
 
 **Catalog.** A third-party dep used by two or more packages is declared once in the catalog and
 referenced as `catalog:` everywhere; a hardcoded version in a member is the finding. Flag an
-unset `catalogMode: force` (10.12.1+) wherever a shared dep exists; `@latest` in a catalog
+unset `catalogMode: strict` (10.12.1+) wherever a shared dep exists; `@latest` in a catalog
 entry; an `npm:` alias that is not version-pinned. For stale entries, grep members for
 `"<key>": "catalog:` per catalog key; an unreferenced key is stale, and `cleanupUnusedCatalogs:
 true` (10.15+) prunes it on the user's next install. Then run `npx syncpack list-mismatches` for
@@ -202,12 +202,16 @@ inconsistent across the tree.
 **peerDependencyRules** suppress spurious peer warnings. Named packages under `allowAny` or
 `allowedVersions` are fine; `allowAny: ['*']` is the finding.
 
-**Hoisting.** pnpm isolates `node_modules` by default. `hoist=true` or `shamefully-hoist=true` in
-`.npmrc` bypasses that; `shamefully-hoist` is acceptable only with a comment naming the tool that
-needs it. Run `pnpm dedupe --check`.
+**Hoisting.** pnpm isolates `node_modules` by default. `shamefullyHoist: true` in
+`pnpm-workspace.yaml` bypasses that, and on pnpm 10 so does `shamefully-hoist=true` in `.npmrc`. It is
+acceptable only with a comment naming the tool that needs it. `hoist: true` is the default, not a
+bypass. Run `pnpm dedupe --check`.
 
-**.npmrc.** Flag entries that restate a pnpm default or are superseded, per the `.npmrc` section
-of `references/workspace-template.md`. A scoped registry and `shell-emulator=true` are legitimate.
+**.npmrc.** pnpm 11 reads only registry, auth, and network settings from it, and ignores the `pnpm`
+field in `package.json`. There, flag any other line or field as having no effect (`medium`), and move
+it to `pnpm-workspace.yaml` in camelCase if it is still wanted. On pnpm 10, flag entries that
+restate a pnpm default or are superseded, per the `.npmrc` section
+of `references/workspace-template.md`. A scoped registry is legitimate on both.
 
 **Cycles.** Run `npx madge --circular` over the source directories of the resolved `packages:`
 globs (e.g. `packages/*/src apps/*/src`); skip it in a config-only workspace.
@@ -266,7 +270,7 @@ ordered by severity, **Handed to security-audit** when Step 1 read a `pnpm-works
 1. Replace the two hardcoded `@acme/ui` ranges with `workspace:*`
 2. Move `packages/ui`'s build out of `prepare` into `prepack`
 3. Replace `allowAny: ['*']` with the packages that need it
-4. Move `vite` into the catalog and set `catalogMode: force`
+4. Move `vite` into the catalog and set `catalogMode: strict`
 5. Make the root `build` delegate; add `validate` in `packages/ui`
 6. Drop `serve` and the two redundant `.npmrc` lines
 

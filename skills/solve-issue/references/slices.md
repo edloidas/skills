@@ -22,7 +22,7 @@ For each slice `k`, in order. Its **slice base** is the previous slice's commit,
 
 1. **Phase 3** — implement only this slice's Changes items.
 2. **Phases 4, 4.4, 4.5** — scoped to the working tree against the slice base, not the fork.
-3. **Phase 4.6** — `changes-review --base <slice base> --issue <N>`. The round cap applies
+3. **Phase 4.6** — per `review-depth.md`, with the slice base as `--base`. The round cap applies
    per slice. No extra round over the whole branch afterwards: every line was reviewed in
    its slice.
 4. **Phase 5** — commit with intent `"commit slice <k> of #<N>: <subject>"`. Its commit is

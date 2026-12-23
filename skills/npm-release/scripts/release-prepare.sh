@@ -111,38 +111,66 @@ fi
 
 echo "Package manager: $PKG_MANAGER"
 
-# Run dry-run release
-# A project's own `release:dry` script wins; without one, the package manager's
-# own publish dry run stands in, so no project-specific setup is required.
-has_release_dry() {
+# Run the dry run
+# A project's own `release:dry` script wins; without one, the package is built
+# and packed the way a publish would. `publish --dry-run` is not used: it judges
+# the version not bumped yet, which npm 11 refuses once it is on the registry,
+# it runs the publish and postpublish hooks for real, and bun's needs a login.
+has_script() {
   if command -v jq &> /dev/null; then
-    jq -e '.scripts["release:dry"] // empty' package.json > /dev/null 2>&1
+    jq -e --arg name "$1" '.scripts[$name] // empty' package.json > /dev/null 2>&1
   else
-    grep -q '"release:dry"' package.json
+    grep -q "\"$1\"[[:space:]]*:" package.json
   fi
 }
 
-case "$PKG_MANAGER" in
-  pnpm)
-    if has_release_dry; then DRY_RUN=(pnpm release:dry)
-    # The branch and tree checks above already ran; pnpm's own would refuse a
-    # release branch it does not know.
-    else DRY_RUN=(pnpm publish --dry-run --no-git-checks); fi
-    ;;
-  bun)
-    if has_release_dry; then DRY_RUN=(bun run release:dry)
-    else DRY_RUN=(bun publish --dry-run); fi
-    ;;
-  npm)
-    if has_release_dry; then DRY_RUN=(npm run release:dry)
-    else DRY_RUN=(npm publish --dry-run); fi
-    ;;
-esac
+is_private() {
+  if command -v jq &> /dev/null; then
+    jq -e '.private == true' package.json > /dev/null 2>&1
+  else
+    grep -Eq '"private"[[:space:]]*:[[:space:]]*true' package.json
+  fi
+}
 
-echo "Running dry-run release: ${DRY_RUN[*]}"
-if "${DRY_RUN[@]}"; then
-  echo "SUCCESS: All pre-flight checks passed"
+run_step() {
+  echo "Running dry-run release: $*"
+  if ! "$@"; then
+    echo "ERROR: Release dry-run failed: $*"
+    exit 1
+  fi
+}
+
+if has_script "release:dry"; then
+  case "$PKG_MANAGER" in
+    pnpm) run_step pnpm release:dry ;;
+    bun) run_step bun run release:dry ;;
+    npm) run_step npm run release:dry ;;
+  esac
 else
-  echo "ERROR: Release dry-run failed"
-  exit 1
+  if is_private; then
+    echo "WARNING: package.json is marked private; the registry publish will be refused"
+  fi
+
+  # Packing runs prepack, prepare, and postpack, but not prepublishOnly.
+  if has_script "prepublishOnly"; then
+    case "$PKG_MANAGER" in
+      # `pnpm run` would otherwise install missing dependencies into the tree.
+      pnpm) run_step pnpm --config.verify-deps-before-run=false run prepublishOnly ;;
+      bun) run_step bun run prepublishOnly ;;
+      npm) run_step npm run prepublishOnly ;;
+    esac
+  fi
+
+  case "$PKG_MANAGER" in
+    pnpm)
+      # `pnpm pack --dry-run` fails on pnpm 10.12 and older, and skips postpack.
+      PACK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/release-pack.XXXXXX")
+      trap 'rm -rf "$PACK_DIR"' EXIT
+      run_step pnpm pack --pack-destination "$PACK_DIR"
+      ;;
+    bun) run_step bun pm pack --dry-run ;;
+    npm) run_step npm pack --dry-run ;;
+  esac
 fi
+
+echo "SUCCESS: All pre-flight checks passed"

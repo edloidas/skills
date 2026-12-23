@@ -18,8 +18,9 @@ catalog:
   # npm: aliases swap a package name for a different implementation:
   # vite: npm:@org/custom-vite-fork@^1.0.0
 
-# Enforce all packages use catalog: for any dep defined in the catalog (10.12.1+)
-catalogMode: force
+# `pnpm add` fails when the version is outside the catalog's range (10.12.1+). `prefer` only
+# warns, and `manual`, the default, does nothing
+catalogMode: strict
 
 # Remove unused catalog entries on install (10.15+)
 cleanupUnusedCatalogs: true
@@ -80,7 +81,9 @@ scripts that delegate — the Monorepo root family in `role-templates.md`.
 
 ## .npmrc
 
-Only include settings that change behavior. Most copy-pasted `.npmrc` lines are pnpm defaults
+Registry, auth, and network settings only: pnpm 11 ignores everything else here, and pnpm 10 reads
+the same settings from `pnpm-workspace.yaml` too (`shamefullyHoist`, `shellEmulator`,
+`strictPeerDependencies`). On pnpm 10, most copy-pasted `.npmrc` lines are pnpm defaults
 or superseded by the workspace protocol — Step 5 flags these:
 
 | Setting | Issue |
@@ -95,7 +98,4 @@ Legitimate entries:
 ```ini
 # Private registry for scoped packages
 # @myorg:registry=https://npm.myorg.com/
-
-# Windows cross-platform script compatibility
-# shell-emulator=true
 ```

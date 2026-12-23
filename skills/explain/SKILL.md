@@ -1,20 +1,15 @@
 ---
 name: explain
 description: >
-  Explain how something actually works (code, a type, an error, a design) by tracing the
-  mechanism on concrete values, or check whether the user's own account of it is right. Not for
-  choosing between approaches — that is consilium.
-when_to_use: >
-  "how does this work", "why does this happen", "why is it built this way", "walk me through
-  it", "explain again", "I still don't get it", "is what I wrote right". Also when an earlier
-  answer did not land, or the same subject comes up again.
+  Explain how something actually works by tracing its mechanism on concrete values, or check
+  whether the user's own account of it is right.
 license: MIT
 compatibility: Claude Code, Codex, OpenCode, Pi
 allowed-tools: Read Glob Grep Bash Task
 argument-hint: "[what to explain]"
 metadata:
   author: edloidas
-  tier: auto
+  tier: routed
 ---
 
 # Explain
@@ -200,7 +195,7 @@ The replacement is what the term means *on this subject*, in plain words:
 | revokes / revocation | takes away access |
 | falls through to the matcher | reaches the list check |
 | opaque origin | what a sandboxed iframe or a `file://` page sends |
-| fails closed | errs towards blocking |
+| fails closed | when the check throws, the request is blocked |
 | captured by closure | worked out while the controller was still running |
 | mutation-checked | each branch was deleted in turn to confirm a specific test starts failing |
 | RFC 6454 normalised | the port is left off when it is the scheme's default — 443 for https, 80 for http |

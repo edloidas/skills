@@ -30,7 +30,7 @@ heading case that nobody asked to change, and buries the real edit in the diff.
 
 | Renders where | What you may use |
 | --- | --- |
-| GitHub only — issues, PRs, comments, discussions, wiki, repo file views | Everything, including alerts, `<details>`, task lists, footnotes, mermaid, theme-aware images |
+| GitHub only — issues, PRs, comments, discussions, wiki, repo file views | Everything, including alerts, `<details>`, task lists, footnotes (not in wikis), mermaid, theme-aware images |
 | README that also ships to npm, PyPI, a docs site, or an editor preview | CommonMark + tables + `<details>`. GitHub extras are degradable, not free: every alert body must read correctly with its `[!IMPORTANT]` line showing as literal text |
 | Terminal, `--help` output, plain-text logs | No Markdown. Write plain text |
 

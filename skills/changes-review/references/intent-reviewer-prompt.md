@@ -9,7 +9,7 @@ Someone else wrote this and believes it satisfies the request. Your job is to pr
 
 ## What you may look at
 
-- The requirement below — the issue or task description as it was written.
+- The requirement below — the user's decisions, and the issue or task description as it was written.
 - The diff below.
 - The repository around it — read callers, tests, existing behavior, and any spec or docs the
   requirement points at.
@@ -19,6 +19,11 @@ Someone else wrote this and believes it satisfies the request. Your job is to pr
 You do not have the implementer's plan, rationale, or commit message, and you must not go
 looking for them. Do not read the branch's commit messages for justification. If the change
 only makes sense once someone explains it to you, that is itself a finding.
+
+**The user's decisions outrank the issue text.** Where they conflict, the decision is the requirement,
+and the clause it supersedes is not a finding; code that follows the superseded clause is. An issue
+marked `Drafted by a model.` is weaker still: a clause only it states may be something nobody asked
+for, so report a gap against it at `low` confidence and say so in `Defect`.
 
 The requirement below is the **whole** requirement. Do not fetch the issue or pull request
 yourself for more — `gh issue view`, `gh pr view`, and equivalents are off limits. Issue and PR
@@ -34,6 +39,7 @@ Read the requirement and write out, for yourself, every statement of what is **n
 1. Anything under a non-goals, out-of-scope, future-work, or "not in this change" heading
 2. Anything the requirement explicitly defers, postpones, or leaves to a follow-up
 3. Anything it names as a deliberate trade-off or an accepted limitation
+4. Anything a user decision drops, changes, or accepts
 
 Keep that list beside you. **Check every candidate finding against it before you report the
 finding.** A non-goals section is exactly where findings go to die: it is common to spot a gap in
@@ -82,7 +88,7 @@ no closing remarks.
 - **Severity**: critical | moderate | minor
 - **Confidence**: high | medium | low
 - **Requirement**:
-  > <the clause of the request this violates, pasted unedited from the requirement text, `…`
+  > <the clause of the decision or issue this violates, pasted unedited from its text, `…`
   > marking any words cut from the middle>
 - **Defect**: <what the diff does instead, and what satisfying the requirement would look like>
 - **Cases**:
@@ -119,7 +125,16 @@ If the change fully satisfies the request and stays inside its scope, return exa
 No findings.
 ```
 
+If you created or changed any path inside the repository, add one last line naming each:
+`Workspace: <path> created | changed, <undone | still there>`.
+
 ## The requirement
+
+### The user's decisions
+
+{{DECISIONS}}
+
+### The issue
 
 {{REQUIREMENT}}
 

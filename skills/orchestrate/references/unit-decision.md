@@ -17,6 +17,10 @@ question>
 ## Read first
 <issue #N and the comment that raised it; the diff `git diff <base>..<branch>`; the files named>
 
+## Already decided by the user
+<each `Decided:` entry the plan maps to this unit, in the user's words, or "none"> — fixed limits on
+the answer, not candidates to reopen. If the evidence contradicts one, say so in the report.
+
 ## Candidates — decisions only, at least these
 A. <the current implementation>
 B. <the alternative the issue implied>

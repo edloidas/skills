@@ -18,6 +18,10 @@ default, since its settings files are not read.
 | `opencode` | `opencode` | `opencode run --agent plan` | Verified |
 | `pi` | `pi` | `pi --print --no-session -t read,grep,find,ls` | From pi's documented read-only mode; not re-run |
 
+**Assume no network.** codex's read-only sandbox blocks it for every command, and the grants for claude
+and pi include no fetch or search tool. Linked pull requests, issues, and pages have to be in the
+prompt unless `OUTSIDER_ARGS_<AGENT>` turns access on.
+
 Notes on the non-obvious flags:
 
 - **codex** writes to `-o <file>` because `codex exec` otherwise echoes the entire prompt back as

@@ -25,7 +25,7 @@ reaches the default branch. Otherwise "independent", or the order a conflict for
 1. <the action, who can take it, and the command when there is one>
 
 Working copy: on `<branch>`. <Removed: <N> worktrees and their local branches. | Nothing to clean up.>
-Background processes: <stopped: <each, with the unit that started it> | none left running>. <Still running: <each, and why it could not be stopped>.>
+Cleaned up: <each process stopped, with the unit that left it> | nothing else was left. <Still there: <each process, worktree, config or setting left for you, and the command that undoes it>.>
 Run state: <path> (closed)
 ````
 
@@ -61,6 +61,6 @@ choice gets a briefing, not a line.
 2. Live check on XP for both PRs: one pass on `main`, held until #18 lands.
 
 Working copy: on `main`. Removed: 2 worktrees and their local branches.
-Background processes: stopped: one CI-watch loop (#19).
+Cleaned up: one CI-watch loop stopped (#19).
 Run state: ~/.local/state/orchestrate/enonic-playground-grieg/20261013-1602/ (closed)
 ````

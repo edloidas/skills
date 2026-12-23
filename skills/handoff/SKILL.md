@@ -108,9 +108,10 @@ it from the conversation. Order them as listed.
 - **Open questions** — gaps the previous session didn't close.
 - **Gotchas** — non-obvious constraints learned the hard way.
 - **References** — paths and URLs to issues, PRs, plans, ADRs, diffs.
-  Pointers, not copies.
-- **Suggested skills** — by name (e.g. `superpowers:systematic-debugging`,
-  `dev:gh-actions-debug`). One short line each — what the next agent might
+  Pointers, not copies — except a file in a temp or scratchpad directory, which
+  may be gone by the next session: put what it holds in the handoff itself.
+- **Suggested skills** — by name (e.g. `live-probe`,
+  `resolve-conflicts`). One short line each — what the next agent might
   reach for, why.
 
 **Not sections:** "Impact" folds into Goal; "Changes made" is `git log` — cite
@@ -165,7 +166,8 @@ against the buggy key, which is why the bug shipped.
 ## Doc mode
 
 1. Resolve the encoded cwd: take the absolute working directory and replace
-   every `/` with `-`. Example: `/Users/foo/repo/proj` → `-Users-foo-repo-proj`.
+   every character that is not a letter or a digit with `-`. Example:
+   `/Users/foo/.config/proj` → `-Users-foo--config-proj`.
 2. Build the filename: `YYYY-MM-DD-HHMM[-slug].md`, local time. Slug is
    derived from the focus string if present:
    - Lowercase, replace non-alphanumeric runs with `-`, trim leading/trailing

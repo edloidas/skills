@@ -10,12 +10,12 @@ still passes.
    `doubt` on them. Otherwise invoke `changes-review` on the scope from step 1.
 4. **Fix each finding that survives** inside the task's scope, with targeted edits per hunk. A
    finding you do not fix gets one line in the report: rejected with its evidence, or outside the
-   task.
+   task. An `unproven` finding is settled by a cheap observation or listed as unproven, never dropped.
 5. **Clean up:** invoke `code-cleanup`.
 6. **Final run,** after the last edit: the project's checks. Paste them.
 
 One review round. The fixes are checked by step 6, not by a second review.
 
-End with one line: `Review: <N> findings → <N> fixed, <N> rejected, <N> outside the task.`
+End with one line: `Review: <N> findings → <N> fixed, <N> rejected, <N> unproven, <N> outside the task.`
 
 Then write the report (SKILL.md, Phase 4). Do not commit, and do not start a second round.

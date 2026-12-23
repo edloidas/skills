@@ -16,8 +16,8 @@ metadata:
 One question — *what do I do about this pull request* — answered differently depending on which side
 of it you are on.
 
-**Their branch.** You are the reviewer. Attack the diff, then publish a real review: one inline
-comment per finding, a body, and a verdict.
+**Their branch.** You are the reviewer. Ask whether the change is needed, attack the diff, then
+publish a real review: one inline comment per finding, and a verdict.
 
 **Your branch.** You are the author. Work the threads people and bots left: decide whether answering
 is even your business, check whether the claim is true, then reply and close what is finished.
@@ -72,7 +72,8 @@ Parse the invocation:
 | a number or a PR URL | That pull request |
 | a `#discussion_r<id>` URL | That single thread, and nothing else |
 | a login (`copilot`) | Only threads that author rooted |
-| free text | Threads whose body fuzzy-matches it |
+| several pull requests to review, `assigned`, "everything waiting on me" | Not this skill. Say so in one line and invoke `pr-triage` with the same scope; where the host cannot, name the command |
+| other free text | Threads whose body fuzzy-matches it |
 
 Then resolve **which side you are on**, because it selects the mode:
 
@@ -167,25 +168,56 @@ stop editing: fix what a thread's finding names and nothing adjacent to it.
 
 ## Phase 7: Speak
 
+### Author mode
+
 Composition is in `references/answering.md`: the answer in the first clause, real symbols rather than
 descriptions, a link where one exists, ready concessions, and the decision handed back. A fix reply is
 shorter — what changed, why, and the check that passed.
 
-Reviewer mode publishes instead of replying. Read `references/review-voice.md` first — every word
-the author will read is in its voice. Invoke `edloidas:changes-review` with the pull request's own
-issue as the requirement, any system facts you have, the voice file's path, and `--review`. It owns
-the attack, anchoring, grouping, the verdict mapping, the approval shape and the draft payload. Under
-`--land`, omit `--review` so it only reports, and take that report to Phase 8. Where the host cannot invoke another skill,
-run the same attack inline and publish by `changes-review`'s rules, with `event` omitted for a draft.
+### Reviewer mode
+
+Reviewer mode publishes instead of replying, in this order.
+
+1. **Is it needed, and is it the right design?** Answer before any line-level finding, from the
+   linked issue, the callers, and the repository's open issues and pull requests on the same area —
+   code already slated for removal makes most findings moot. Press hardest on new public API,
+   configuration, or a dependency: what needs it, whether something in the repository already does
+   it, what it costs to take back. The answer goes on the report's `Need and design:` line. A no or
+   a doubt also leads the review, as a question to the author.
+2. **Attack the diff.** Invoke `edloidas:changes-review` with the pull request's own issue as the
+   requirement, the user's decisions when a caller supplied any, and the system facts you have, and without `--review`: it reports here and posts
+   nothing, so steps 3 and 4 still come before any text. Its reviewers work cold, so step 1's answer
+   stays out of the handoff. Where the host cannot invoke another skill, run the same attack inline.
+
+   **The light path** replaces the handoff only for a diff of at most 100 changed lines in at most
+   5 files that touches no public API, configuration, dependency, permission or security check,
+   stored data, wire format, or concurrency. Read it inline with the callers of what it changes,
+   then go on to steps 3 and 4 like any other review. Anything else is handed off, and another audit
+   the user asked for runs beside the handoff, not in place of it. The report's title says which path
+   was used, so one reader's pass is never taken for an independent review.
+3. **Check every claim against the code** at the pull request's head, on either path and wherever it
+   came from, per `references/verifying-a-claim.md`. Nothing is reported from memory. A claim you
+   could not check, one `changes-review` lists as unproven included, goes out as a question when a yes
+   would mean a change before merging; a lesser one is listed for the user only.
+4. **Compose and publish** by `changes-review`'s publishing reference, `publishing-a-review.md` — attribution,
+   anchoring, grouping, the verdict mapping, the payload — in the wording and length of
+   `references/review-voice.md`, from what steps 1 and 3 left, behind the gate below. Where the publishing
+   reference is not installed: one inline comment per finding on a line the diff touches, `REQUEST_CHANGES`
+   when one of them should stop the merge, `COMMENT` for other findings, `APPROVE` for none. An open
+   question rules out `APPROVE`, whether it is step 1's doubt, a claim step 3 sends out as a question, or a
+   decision: the verdict is `COMMENT` unless a finding makes it `REQUEST_CHANGES`. Under `--land`, take
+   the result to Phase 8 instead.
+
+### Before anything goes out
 
 **"Draft it", "keep it in progress", "hold it", "don't publish it" mean hold, not skip** — about the
-*review*, not the pull request's own draft state. In reviewer mode add `--draft`; in author mode
+*review*, not the pull request's own draft state. In reviewer mode that is `--draft`: the payload goes out with `event` omitted; in author mode
 there is no review to hold, so print the composed replies and post nothing.
 
 **Confirm before anything leaves.** Show the composed text **verbatim and complete** — every word
 that would be posted, quoted, in the message itself. Not a summary or a count: the reader is
-approving the words. In author mode that is every composed reply; in reviewer mode `changes-review`'s
-Phase 8 shows the body and each inline comment, and this gate does when the review ran inline. Then
+approving the words. In author mode that is every composed reply; in reviewer mode it is
+each inline comment, the body or that there is none, and the verdict. Then
 ask, once, in prose, as the last line — per **Asking the User**. `--auto` skips the question for
 bot-rooted threads and posts those directly, and still prints what it sent. `--draft` in reviewer
 mode needs no answer: a pending review reaches no one until the user submits it.
@@ -199,7 +231,7 @@ No reply or comment you post carries an AI attribution footer, whatever the targ
 instruction file says.
 
 Resolve only what `references/answering.md` permits: never a human-rooted thread, never a `discuss`.
-Check `viewerCanUpdate` before attempting.
+Check the thread's `viewerCanReply` and `viewerCanResolve` before attempting.
 
 **Ask for the next look — author mode.** Once the replies are posted and the head holds every fix
 they name — `git rev-parse HEAD` equals the fetched `headRefOid`, and `git status` is clean —
@@ -216,29 +248,35 @@ reply with an unasked fix.
 
 | What the verified review left | Ending |
 | ----------------------------- | ------ |
-| Nothing, or only suggestions an approval would withhold | Approve, then merge |
-| Only small, certain fixes of defects inside the change's scope, each an exact edit | Fold them, approve, merge — or the report-only row below, when `references/landing.md` refuses the fold |
-| Anything else — a fix only the author can make, a design question, code that belongs elsewhere | Report only, no writes: why it does not land, and the review a run without `--land` would post |
+| Nothing, or only suggestions an approval would withhold, and no open question | Approve, then merge |
+| Only small, certain fixes of defects inside the change's scope, each an exact edit, and no open question | Fold them, approve, merge — or the report-only row below, when `references/landing.md` refuses the fold |
+| Anything else — a fix only the author can make, an unproven claim that goes out as a question, a decision, a doubt about need or design, code that belongs elsewhere | Report only, no writes: why it does not land, and the review a run without `--land` would post |
+
+Such a claim or a decision is listed first in that report, with what would settle it. When the
+user settles it, the row is chosen again and its gate is shown.
 
 The commands, the merge method, the lease, and the fold's authorship — set by the user's own words,
 "squash into one, mathias author" — are `references/landing.md`; read it before the first write.
 
-**The gate.** A fold rewrites someone else's branch and a merge cannot be recalled. Before the
+**The gate.** A fold pushes to someone else's branch and a merge cannot be recalled. Before the
 first write, show in one message the ending, each fix as its diff, the commit's author, co-authors
-and message, the approval body, thread replies and resolves verbatim, the push target, the merge method, and
+and message, the approval text or that there is none, thread replies and resolves verbatim, the push target, the merge method, and
 any branch update or close-and-reopen the merge needs — then ask once, per
 **Asking the User**. `--auto` does not cover it; with `--draft` the review is held per Phase 7 and nothing lands. Without
 a yes, nothing is written.
 
-End with one line: `Landed #573: 2 fixes folded into 1 commit (mathias, co-author ashklianko),
-approved, squash-merged as 4e1a9c2.` Then stop: no second look at the merged code.
+End with one line: `Landed #573: 2 fixes added as 1 commit (edloidas, 8a1f2c3), approved,
+squash-merged as 4e1a9c2.` Then stop: no second look at the merged code.
 
 ## Output
 
 ```
-## PR #<N> <author|reviewer> mode: <N> threads · <F> fixed · <R> rejected · <D> discuss · <X> deferred
+## PR #<N> author mode: <N> threads · <F> fixed · <R> rejected · <D> discuss · <X> deferred
+## PR #<N> reviewer mode: <N> findings · <changes-review | light path, <L> lines, read inline>
 
-<per thread: the claim in a clause, the verdict, and what was done>
+Need and design: <reviewer mode: whether the change is needed and is the right design, and why>
+
+<per thread or finding: the claim in a clause, the verdict, and what was done>
 
 Suggestions: <non-blocking items withheld from the review, as their own block>
 Context: <read-only threads, unverified chatter>
@@ -301,7 +339,7 @@ review's URL.
 | Every thread is resolved | Say the pull request is clear. Do not manufacture findings |
 | A claim cannot be verified either way | `discuss`, with what you tried and what was inconclusive |
 | The resolved dependency version cannot be established | Say so in the reply and make no version claim |
-| `viewerCanUpdate` is false | Reply where possible, resolve nothing, say why |
+| `viewerCanResolve` or `viewerCanReply` is false on a thread | Do the other one if it is allowed, and say why |
 | A reply posts but the resolve fails | Say which thread is half-answered. Do not repost the reply |
 | `--fix` and the checks were already failing | Establish the baseline first; never blame a pre-existing failure on the fix |
 | The project's check command is outside the pre-approved set | It will prompt for approval. Run it anyway — an unrun check is not a green check |

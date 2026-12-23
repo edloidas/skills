@@ -39,9 +39,8 @@ the **Update Workflow**. Everything else runs the drafting **Workflow** below.
 Done means: the drafted title and body are presented (Step 7), or the approved update is on GitHub
 — or a question is waiting on the user.
 
-> For **creating** new issues on GitHub, use `issue-flow` when that skill is
-> available. Otherwise use this skill to prepare the title and body, then
-> create the issue with the available GitHub tooling.
+This skill never creates an issue. `issue-flow` files one, and only from a draft the user has seen in
+full (Step 7) and said to file. "Write an issue and file it" is still drafted and shown first.
 
 ## Workflow
 
@@ -203,9 +202,11 @@ checked-in `ts7-options.json` lists `rootDir` only under `defaults`, and
 
 **Kind:** Bug · **Label:** `bug` · **Attachments:** none
 
-Then ask whether they want changes, per **Asking the User**. Once they are satisfied,
-stop. Do not create the issue on GitHub, and do not offer to — `issue-flow` files it, and
-the user decides when. This step's deliverable is the text above and nothing else.
+Then ask whether they want changes, per **Asking the User**, and show the whole draft again after
+each one: an answer covers only the text it was given for. Once they are satisfied, stop. Do not
+offer to file it. Only when the user's request already asked for that, also ask whether to file this
+draft; on a yes, hand its title, body, kind, label and attachments to `issue-flow` unchanged. Without
+`issue-flow`, or with nobody to answer, the draft is the deliverable and nothing is filed.
 
 ## Update Workflow
 

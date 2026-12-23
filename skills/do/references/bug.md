@@ -19,6 +19,7 @@ Something produces the wrong result, the user wants it fixed, and there is no is
    it directly: a log line, a probe, an assertion. Fix from what that shows, not from the premise.
 6. **Attack and clean up:** invoke `changes-review` on the uncommitted changes, fix each finding
    that survives inside the task's scope, then invoke `code-cleanup`.
+   An `unproven` finding is settled by a cheap observation or listed in the report, never dropped.
 7. **Final run,** after the last edit: the observation from step 4 and the project's checks. Paste
    both.
 

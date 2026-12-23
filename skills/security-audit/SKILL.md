@@ -47,7 +47,7 @@ Workflows are split with `ci-audit` by consequence: this skill owns the security
 - Applying the fixes → `repo-hardening`
 - Bug hunting on a diff → `changes-review`; style and comment noise → `code-cleanup`
 - CI speed/parallelization → `ci-audit`
-- Dependency CVE scanning → run `gh dependabot alerts` / `pnpm audit` directly
+- Dependency CVE scanning → run `gh api repos/<owner>/<repo>/dependabot/alerts` / `pnpm audit` directly
 
 ## Asking the User
 
@@ -114,14 +114,17 @@ disagreement between subagents on the same finding shape.
 
 **Aggregation rule 1 — Pin-status cross-check (A ↔ C).** Reconcile Subagent A's pin findings with Subagent C's `sha_pinning_required` report:
 
-- A reports zero pin findings (every `uses:` is SHA-pinned) AND C reports `sha_pinning_required: false` → emit **high**: "All actions are SHA-pinned but `sha_pinning_required` is off. Enable to prevent regression: `gh api -X PUT /repos/<owner>/<repo>/actions/permissions -F sha_pinning_required=true`."
+- A reports zero pin findings (every `uses:` is SHA-pinned) AND C reports `sha_pinning_required: false` → emit **high**: "All actions are SHA-pinned but `sha_pinning_required` is off. Enable to prevent regression: `gh api -X PUT /repos/<owner>/<repo>/actions/permissions -F enabled=true -F sha_pinning_required=true`."
 - A has pin findings AND C reports `sha_pinning_required: false` → do NOT additionally flag the setting. The issue is the unpinned actions (already in A's report). In `### Already hardened` add: "`sha_pinning_required` cannot be enabled until A's pin findings are fixed — re-run the audit afterward."
+- Actions is disabled on the repository (`enabled: false`) → do not flag the setting or print its command: the command sends `enabled=true` and would turn Actions on.
 - C reports `sha_pinning_required: true` → "Already hardened: `sha_pinning_required` enforced."
 
 **Aggregation rule 2 — Required-status-check coverage (A ↔ C).** For each `{ruleset_id, protected_branches, required_checks}` entry in C's `RULESET_REQUIRED_CHECKS` map, for each `required_check`, for each `protected_branch`:
 
-- Find workflow(s) in A's `WORKFLOW_TRIGGER_MAP` whose `name:` matches `required_check`.
-- If no workflow matches the name, OR none of the matching workflows trigger on `protected_branch` (check both `push_branches` and `pr_branches`; treat `*` as matching any branch), emit **high**: "Required check `<check>` on branch `<branch>` (ruleset `<id>`) is not produced by any workflow triggering on that branch. PRs to `<branch>` will be permanently BLOCKED. Either add the branch to the workflow's `on.push.branches` / `on.pull_request.branches`, or remove the check from the ruleset's `required_status_checks`."
+- Skip a check C marked with another app's id: no workflow produces it.
+- Find workflow(s) in A's `WORKFLOW_TRIGGER_MAP` whose `check_names` contain `required_check`. A check is named after its job, never after the workflow's `name:`.
+- If no workflow matches, look the name up in `gh api repos/<owner>/<repo>/commits/<branch>/check-runs`; one reported by an app other than `github-actions` is covered.
+- If it is still unmatched, OR none of the matching workflows trigger on `protected_branch` (check both `push_branches` and `pr_branches`; treat `*` as matching any branch), emit **high**: "Required check `<check>` on branch `<branch>` (ruleset `<id>`) is not produced by any workflow triggering on that branch. PRs to `<branch>` will be permanently BLOCKED. Either add the branch to the workflow's `on.push.branches` / `on.pull_request.branches`, or remove the check from the ruleset's `required_status_checks`."
 
 **Aggregation rule 3 — Pass collation.** Each subagent's report ends with a "passes" / "already hardened" section. Concatenate these into `### Already hardened`, prefixed with the source subagent: `[Actions] persist-credentials: false on all checkouts`, `[Repo Settings] secret_scanning enabled`, `[Package Manager] minimumReleaseAge: 4320 with Strict: true`.
 

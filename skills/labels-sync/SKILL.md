@@ -106,24 +106,26 @@ If every count is zero, that line is `All <N> labels already in sync`, where `<N
 | Name | Description | Color |
 |------|-------------|-------|
 | `feature` | New functionality | 1D76DB |
-| `chore` | Maintenance work with no user-facing change | FEF2C0 |
+| `epic` | Issue that combines multiple related tasks | 5319E7 |
 
 #### Labels to Update
 | Name | Field | From | To |
 |------|-------|------|-----|
 | `bug` | color | d73a4a | b60205 |
-| `Documentation` | name | Documentation | docs |
+| `Documentation` | name | Documentation | documentation |
 
 #### Labels to Delete
 | Name |
 |------|
-| `wontfix` |
+| `enhancement` |
 
 #### Unchanged Labels
-- enhancement, good first issue, help wanted, question
+- duplicate, improvement, wontfix, refactoring, critical, testing, R&D, external, UI/UX, performance, AI, DX
 ```
 
-Then the phase line: `2 to create, 2 to update, 1 to delete, 4 unchanged`.
+Then the phase line: `2 to create, 2 to update, 1 to delete, 12 unchanged`. Names match
+case-insensitively, so a rename is only ever a change of case; any other new name is a create plus a
+delete.
 
 ### Step 5: Gate the Apply
 
@@ -138,8 +140,8 @@ list on its own, one label per line, followed by this line verbatim:
 
 Ask, per **Asking the User**:
 
-1. `Sync without deletes` (Recommended) — create 2, update 2; keep `wontfix`
-2. `Sync with deletes` — create 2, update 2, delete 1 (`wontfix`)
+1. `Sync without deletes` (Recommended) — create 2, update 2; keep `enhancement`
+2. `Sync with deletes` — create 2, update 2, delete 1 (`enhancement`)
 3. `Cancel` — change nothing
 
 When the delete list is empty, skip the deletion line and offer only `Sync` and `Cancel`. Run

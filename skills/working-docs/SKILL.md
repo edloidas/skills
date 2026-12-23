@@ -22,6 +22,17 @@ path, and updates the index. It touches nothing outside the vault: no repo files
 Edit an existing document with targeted edits to the lines that change; never rewrite a whole
 document to update a header field.
 
+**Check the vault first**, before any operation below, reads included:
+
+```bash
+ls -d ~/Documents/Obsidian\ Vault/.obsidian
+```
+
+If it is missing, print `No Obsidian vault at ~/Documents/Obsidian Vault; nothing was written.` and
+stop. File tools create missing parents silently, so writing anyway would put the note in a directory
+no vault syncs. A missing vault is also not evidence that no document exists. Inside an existing
+vault, create `Inbox/`, `Dev/Claude/`, or the index when the operation needs one that is not there yet.
+
 Prefer the `obsidian:obsidian-cli` skill for vault interactions (read, create, search, manage notes). Fall back to reading and writing the vault path directly only if that skill is unavailable.
 
 Starting work on a topic that may span sessions, check for existing docs first. **Skip** this
@@ -43,7 +54,7 @@ skill for one-off questions, quick fixes, or trivial tasks.
 - **Format:** `<Type> - <Scope> - <Description>.md`
 - **Type:** `PRD` | `Plan` | `Note` | `Research` | `Log`
 - **Scope:** freeform — repo name (`app-contentstudio`), skill name (`init-permissions`), tool name (`xp-debugger`), or `general`
-- No date in filename — dates in frontmatter only (Created/Updated)
+- No date in filename — dates in the document header only (Created/Updated)
 - **Status:** `Draft` | `Active` | `Completed` | `Archived`
 
 ### Index
@@ -131,7 +142,7 @@ Use for structured, persistent documents that will be referenced across sessions
 
 1. Read the document
 2. Update content as needed
-3. Bump `**Updated**: YYYY-MM-DD` in frontmatter to today's date
+3. Bump `**Updated**: YYYY-MM-DD` in the header to today's date
 4. Update `**Status**` if it changed (e.g., `Draft` → `Active`)
 
 ### Promote from Inbox to Claude

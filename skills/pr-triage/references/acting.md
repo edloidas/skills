@@ -11,14 +11,33 @@ installed: one inline comment per finding on a line the diff touches, everything
 generated-by footer. How it sounds is set under **Request changes, comment, or approve with
 suggestions**.
 
-Every write below runs only for a proposed row the reviewer's reply named.
+Every write below runs only for a proposed row the reviewer's reply named or covered, per SKILL.md's
+Phase 3.
 
-**A reply approves the points; the text is shown before it posts.** A review is composed from
-exactly the points the reply lists, and a point added later needs a new reply. Show the composed
-text — body and inline comments, as they will post — and post after the next reply, with its edits.
-Skip showing only when the reply says to publish now ("send it"), or in a run invoked by another
-skill or told up front not to stop. Either skips the showing only: a row still runs only as a
-reply, or that up-front instruction, named it.
+**No words post that the reviewer has not been shown.** The report carries each text word for word,
+composed by the rules below, so the reply that names its row is the approval of those words: post
+them as shown, without asking again. A text that differs from the shown one — the reviewer edited
+it, a point was added or dropped, the head moved and changed what is true, a failed fold turned into
+a comment — is shown again and posts after the next reply.
+
+Being invoked by another skill, or told not to stop, is not permission. Without a reply to the
+report, a row runs only when the user's own instruction, given up front or quoted by the caller, names
+the action — "approve whatever is clean" — and only when it posts no words, such as an approval with
+no text. A row with text waits until the text has been shown.
+
+## Before the report
+
+1. Compose per **Request changes, comment, or approve with suggestions**.
+2. Look for **the reviewer's own draft review** on each pull request that will get a review. GitHub
+   allows one pending review per person, and shows it only to them:
+
+   ```bash
+   gh api repos/<owner>/<repo>/pulls/<N>/reviews --paginate --jq '.[] | select(.state == "PENDING" and .user.login == "<reviewer login>") | {node_id, body}'
+   ```
+
+   When one exists, every review this skill posts on that pull request goes through it, per
+   [Into a pending review](#into-a-pending-review): the reviewer's draft comments stay as written,
+   and the text in the report includes them, marked as theirs.
 
 ## Before any write
 
@@ -30,34 +49,28 @@ reply, or that up-front instruction, named it.
    or the platform source at the resolved version — before it is posted. Two agents agreeing is
    not that reading.
 3. **The head has not moved.** `gh pr view <N> -R <repo> --json headRefOid`. If it moved since the
-   findings were made, re-check each one against the new head and drop or adjust it; a finding
-   that changed meaning goes back to the reviewer.
-4. **The reviewer's own draft review.** GitHub allows one pending review per person, and shows it
-   only to them:
-
-   ```bash
-   gh api repos/<owner>/<repo>/pulls/<N>/reviews --paginate --jq '.[] | select(.state == "PENDING" and .user.login == "<reviewer login>") | {node_id, body}'
-   ```
-
-   When one exists, every review this skill posts on that pull request goes through it, per
-   [Into a pending review](#into-a-pending-review): the reviewer's draft comments stay as written,
-   and the text shown before posting includes them, marked as theirs.
+   findings were made, read what was pushed and re-check each finding against the new head. An
+   approval covers the head the reviewer was told about: when the new commits change more than the
+   findings asked for, the row goes back to the reviewer. Otherwise a text that still holds word
+   for word posts, and one that does not is shown again.
+4. **The reviewer's draft is as the report showed it.** Run the check above again and read the draft's
+   body and inline comments (`gh api repos/<owner>/<repo>/pulls/<N>/reviews/<id>/comments`). A new
+   draft, or one edited since, changes what would post, so show it.
 
 ## Approve, fold, and merge
 
 The commands and rules are pr-review's `references/landing.md`, the one home of approving, folding
 fixes into, and merging someone else's pull request; read it before the first such write. The
-approved plan it speaks of is the row a reply named. What is pr-triage's own:
+approved plan it speaks of is the row a reply named or covered. What is pr-triage's own:
 
 - A fold is for AUTO-FIX items only, never a SUGGEST item, and only in a repository with a clean
   clone recorded in Phase 0 (`local-repos.md`). The orchestrator holds that clone's checkout lease
   for it, fork heads included.
 - After a fold, landing's one-line reply goes on each of the reviewer's threads the fold fixed or
   adjusted; **Resolve settled threads** covers every other thread.
-- The `COMMENT` landing has pr-triage post after a failed check is shown before it posts, per the
-  rule at the top of this file.
+- The `COMMENT` landing has pr-triage post after a failed check is new text, shown before it posts.
 - A `FOLD` row that fails a condition becomes a `COMMENT` review with the fixes as suggestions, with
-  no `APPROVE` and no `MERGE`, and its report row says what changed and why.
+  no `APPROVE` and no `MERGE`, shown before it posts, and its report row says what changed and why.
 - Where pr-review is not installed, a `FOLD` row becomes that `COMMENT`, an `APPROVE` row posts with
   `gh pr review --approve`, and a `MERGE` row runs only on green required checks when GitHub would
   merge the branch as it is: `gh pr merge <N> -R <repo> --<method> --match-head-commit <full headRefOid>` from the head check above, the method the
@@ -68,14 +81,15 @@ approved plan it speaks of is the row a reply named. What is pr-triage's own:
 Compose per the publishing reference, in the voice pr-review's `references/review-voice.md` sets —
 read it before drafting the first review, approval body or thread reply of the run. Where it is not
 installed: talk to the author, never report to the reviewer; put what is the author's call as a
-question; write in the language the repository's reviews use. Show it as above, then post once.
+question; no body unless something fits no line, and one or two sentences per inline comment; write
+in the language the repository's reviews use. Post once.
 Write `review.json` and `reply.md` in a scratch directory outside every clone, so no clone's tree
 gets dirty:
 
 ```bash
 gh api repos/<owner>/<repo>/pulls/<N>/reviews --method POST --input review.json
 # review.json: {"commit_id": "<head sha>", "event": "REQUEST_CHANGES"|"COMMENT"|"APPROVE",
-#               "body": "...", "comments": [{"path": "...", "line": <n>, "side": "RIGHT", "body": "..."}]}
+#               "body": "..." only when the shown text has one, "comments": [{"path": "...", "line": <n>, "side": "RIGHT", "body": "..."}]}
 ```
 
 - A follow-up after the reviewer already requested changes is a `COMMENT` review: the request
@@ -99,7 +113,7 @@ gh api repos/<owner>/<repo>/pulls/<N>/reviews --method POST --input review.json
 ## Into a pending review
 
 Add each inline comment as a thread of the pending review, then submit it with the event and the
-body — the reviewer's draft body first, the composed one after it:
+body — the reviewer's draft body first, the composed one, if any, after it:
 
 ```bash
 gh api graphql -f query='mutation($r:ID!,$p:String!,$l:Int!,$b:String!){addPullRequestReviewThread(input:{pullRequestReviewId:$r,path:$p,line:$l,side:RIGHT,body:$b}){thread{id}}}' -f r=<node_id> -f p=<path> -F l=<line> -F b=@comment.md

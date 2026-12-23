@@ -267,7 +267,7 @@ Every skill runs on Claude Code, Codex, OpenCode, and pi. Topic rows group the t
 | **Review** | | | |
 | [changes-review](./skills/changes-review/) | All four | routed | Parallel cold reviewers that hunt bugs and requirement gaps, verify them, and optionally publish as a comment or a full review — finds, never fixes |
 | [code-cleanup](./skills/code-cleanup/) | All four | routed | Prune comments aggressively, apply project conventions, simplify correct code |
-| [consilium](./skills/consilium/) | All four | routed | Approach board — generate candidate approaches, attack them comparatively, recommend one |
+| [consilium](./skills/consilium/) | All four | routed | Approach board — generate candidate approaches, attack them comparatively, recommend one; or `panel`: several strong models answer one question, an uninvolved judge compares |
 | [doubt](./skills/doubt/) | All four | routed | Verify a set of claims with two seats blind to the reasoning behind them — one verdict each |
 | [pr-review](./skills/pr-review/) | All four | routed | Review someone else's PR, or land it with `--land` — approve and merge, folding small fixes first; or verify and answer the feedback on yours — replies and resolves |
 | [code-to-spec](./skills/code-to-spec/) | All four | routed | Extract a behavioral spec for a rewrite — obligation ledger, acceptance cases, open questions, cold audit (1 file up to 500+ files) |
@@ -288,7 +288,7 @@ Every skill runs on Claude Code, Codex, OpenCode, and pi. Topic rows group the t
 | **Ship** | | | |
 | [npm-release](./skills/npm-release/) | All four | auto | Guide npm/pnpm package release workflow |
 | **Assist** | | | |
-| [explain](./skills/explain/) | All four | auto | Explain how something works by tracing the mechanism, not describing it |
+| [explain](./skills/explain/) | All four | routed | Explain how something works by tracing the mechanism, not describing it |
 | [handoff](./skills/handoff/) | All four | auto | Compact the session into a handoff — inline text or per-project doc file |
 | [outsider](./skills/outsider/) | All four | auto | Quick opinion or review from an agent CLI outside this session |
 | [sharpen](./skills/sharpen/) | All four | routed | Rewrite a prompt or task statement to ask for what a top practitioner would do — the four answers, the rewrite, and the choices left to you |

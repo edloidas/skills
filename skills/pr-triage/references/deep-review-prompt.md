@@ -3,8 +3,9 @@
 Dispatched once per pull request that Phase 4 sends to a deep review. The coordinator runs its own
 reviewers and publishes nothing. Fill the bracketed parts.
 
-Its result is one report message: its own section with the `REVIEW LIST` as its findings, a one-row
-summary table, and its questions last. `OUTCOME` is the proposed row — `APPROVE` is the approve
+Its result is one report message in the shape of `report-format.md`: its own section with
+the `REVIEW LIST` as its findings and the exact text to post, a one-row summary table, and its
+questions last. `OUTCOME` is the proposed row — `APPROVE` is the approve
 row, with `MERGE` when the run has `merge`; `COMMENT` and `REQUEST_CHANGES` carry the
 `REVIEW LIST` as their points.
 

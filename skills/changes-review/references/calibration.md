@@ -149,7 +149,7 @@ verdict was `APPROVE`. The first draft was rejected by the operator, and each re
 | Rule in `SKILL.md` | Evidence |
 | ------------------ | -------- |
 | Severity is a function of actor and failure | Run 1: zero of three criticals survived; the actor decided every one |
-| Only refutation, unreachability or a spec kill removes a finding; severity moves either way | Run 2: measured findings came out sharper. A verify phase whose ratings only fall is miscalibrated |
+| Only a claim shown wrong is dropped, one nobody could show either way is listed as unproven; severity moves either way | Run 2: measured findings came out sharper. A verify phase whose ratings only fall is miscalibrated |
 | Verify reasoning-only findings first | Both runs: every finding killed in verification was reasoned; no measured finding died |
 | Say whether a finding was measured or reasoned | Run 1: measured findings were accepted without argument, reasoned ones drew pushback |
 | Non-goals before hunting | Run 1: the killed finding was refuted by the requirement's own non-goals section |
@@ -169,12 +169,12 @@ verdict was `APPROVE`. The first draft was rejected by the operator, and each re
 | A reproduction that survives into a comment | Run 3: the Safari finding was unreproducible on the reviewer's machine and landed on a console snippet |
 | Withdraw the review's own errors in the published text | Run 3: both rounds withdrew explicitly, and the concession is what made the rest credible |
 | Per-kind length budget, four sections maximum | Run 3: four sections and ~900 words for a 145-line diff, with no rule capping it |
-| A clean run is one closing paragraph, never a section list | Runs 2 and 3: the "checked and clear" section drew no response either time |
+| A clean run is one line at most, never a section list | Runs 2 and 3: the "checked and clear" section drew no response either time |
 | One inline comment per finding, minors grouped into one | Run 4: 14 findings published as 8 comments, and the grouping is what kept it readable |
-| The review body is a map, not a summary | Run 4: the body repeated no finding text; every measurement stayed on the line it belonged to |
+| A review body never repeats a finding, and is absent when nothing needs it | Run 4: the body repeated no finding text; every measurement stayed on the line it belonged to |
 | The verdict follows from whether a blocker survived | Run 4: two findings named as blocking in prose, `REQUEST_CHANGES` saying it again |
-| Standing names the method, not the effort | Run 4: "reading computed styles rather than class names" is why the rest was believable |
-| Say what was deliberately excluded | Run 4: the run started on an earlier commit, and the reverted selector was called out as out of scope |
+| Standing, in an issue comment, names the method, not the effort | Run 4: "reading computed styles rather than class names" is why the rest was believable |
+| Tell the operator what was deliberately excluded | Run 4: the run started on an earlier commit, and the reverted selector was called out as out of scope |
 | Never anchor a finding to a convenient nearby line | Run 4: eight comments across six files, each on its own finding's line |
 | Never an AI attribution footer | Run 4 applied one on repo-local policy; it earned no response, and the policy is retired |
 | The gate shows the text verbatim, never a summary | Run 5: the operator asked three times to see the actual words before approving |

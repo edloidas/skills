@@ -95,6 +95,36 @@ EOF
   assert_eq 1 "$(wc -l < "$SANDBOX/issue-create.calls" | tr -d ' ')" "create invocations"
 }
 
+test_create_issue_keeps_the_url_when_an_attachment_fails() {
+  stub gh <<'EOF'
+if [ "$1" = "issue" ] && [ "$2" = "create" ]; then
+  printf '%s\n' "$*" >> "$SANDBOX/issue-create.calls"
+  echo 'https://github.com/ed/repo/issues/87'
+  echo 'failed to upload clipped.png' >&2
+  exit 1
+fi
+if [ "$1" = "api" ] && [ "$2" = "user" ]; then
+  echo 'edloidas'
+  exit 0
+fi
+if [ "$1" = "issue" ] && [ "$2" = "list" ]; then
+  printf '%s\n' '[]'
+  exit 0
+fi
+echo "unexpected gh: $*" >&2
+exit 1
+EOF
+
+  run bash "$(script "$CREATE_ISSUE")" --no-project -- \
+    --title "Fix the bug" --body-file body.md --repo ed/repo --type Task --attach clipped.png
+
+  assert_eq 3 "$STATUS" "exit status"
+  assert_eq "https://github.com/ed/repo/issues/87" "$STDOUT" "stdout carries only the created URL"
+  assert_contains "$STDERR" "failed to upload clipped.png" "gh's own error"
+  assert_contains "$STDERR" "Do not create it again" "no-retry instruction"
+  assert_eq 1 "$(wc -l < "$SANDBOX/issue-create.calls" | tr -d ' ')" "create invocations"
+}
+
 test_create_issue_failure_without_match_stops_before_retry() {
   stub gh <<'EOF'
 if [ "$1" = "issue" ] && [ "$2" = "create" ]; then

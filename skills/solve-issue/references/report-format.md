@@ -28,7 +28,7 @@ Print this shape, omitting rows that do not apply:
 - <one line per test changed by the audit>
 
 **Advisors** (N round(s))
-- cold (<model>) · intent (<model>) · external (<cli>|skipped)
+- <light | full> · cold (<model>) · intent (<model>|not run) · external (<cli>|skipped — <reason>)
 - N findings — N fixed, N filed, N declined, N blocked
 
 **Outcomes**
@@ -37,7 +37,7 @@ Print this shape, omitting rows that do not apply:
 | fixed | <one line> | `<file:line>` |
 | filed | "<verbatim>" | #<issue> |
 | declined | "<verbatim>" | refuted, not worth the fix, already tracked by #<M>, or under the bar — <why; for refuted, the context the reviewer lacked> |
-| blocked | "<verbatim>" | <the credential or live service it waits on> |
+| blocked | "<verbatim>" | <the credential or live service it waits on, or `unproven — <what was missing>`> |
 
 **Needs you**
 - blocked: decision — <the question only the user can answer>
@@ -100,7 +100,7 @@ work back into pending work.
 - `Tooltip.test.tsx` "flips" tightened — now asserts the resolved placement, not a class
 
 **Advisors** (1 round)
-- cold · intent · external (codex)
+- full · cold · intent · external (codex)
 - 5 findings — 2 fixed, 0 filed, 2 declined, 1 blocked
 
 **Outcomes**

@@ -18,7 +18,6 @@ create, or delete anything.
   a finding because you are unsure of it, and do not filter by severity
 - Skip style nitpicks the diff's own conventions already settle
 - Where something looks intentional, say so in the finding and set confidence accordingly
-- Keep your response under 800 words
 - Where the changes look solid, say so in one line
 
 ## Output

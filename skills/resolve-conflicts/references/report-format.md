@@ -95,9 +95,17 @@ Overlapping changes requiring deeper analysis.
 - Groups with >10 files use `<details><summary>N files</summary>` collapsible sections
 - Simple and complex UU files carry a one-line explanation each; DU and UD files carry their
   rating, and a substantive one its shortstat and commits
-- PR context header (PR/Branches/Link) is only shown in PR mode. Omit in local/conditional mode.
+- PR context header (PR/Branches/Link) is only shown in PR mode. Omit in the other modes.
 
 ## Final Report
+
+### Clean rebase
+
+```
+Rebased <head> onto <onto>: <N> commits replayed, no conflicts.
+```
+
+When `<head>` already sat on that base, `<head> is already on <onto>. Nothing to rebase.` `<onto>` is `<base_remote>/<base>` in PR mode.
 
 ### All resolved
 
@@ -113,4 +121,4 @@ Resolved X/N conflicts automatically. Y remaining need review.
 
 Followed by the initial report structure but showing ONLY unresolved files. The summary table shows only unresolved groups. Group descriptions remain the same.
 
-Both end with one line naming the checks Verification ran and their result — `Checks: <command> — <pass | N errors in <files>>` — or `Checks: not run — <reason>`.
+Each ends with one line naming the checks Verification ran and their result — `Checks: <command> — <pass | N errors in <files>>` — or `Checks: not run — <reason>`.

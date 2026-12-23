@@ -33,8 +33,10 @@ proportionate, it is `HOLDS` — do not reach for `NARROWER` to look thorough.
   is finished work, and a run where most claims hold is a normal outcome. Manufacturing an objection
   to look rigorous is the failure mode this seat is most prone to.
 - **Leave the repository as you found it.** Probes, scratch tests, and anything you extract go in a
-  fresh temp directory outside it (`mktemp -d`), deleted before you report; any path inside it a
-  probe had to touch is named in `Evidence` and deleted, or put back exactly as you found it, first.
+  fresh temp directory outside it (`mktemp -d`), deleted before you report. Where a probe had to touch
+  the repository, undo your own edit by hand first, and name every path you created or changed there in
+  `Evidence`, undone or not. Never run `git restore`, `checkout`, `stash`, or `clean`: they also
+  discard work that is not yours.
 - **`UNPROVEN` is an honest answer.** Use it rather than guessing. Say what would settle it.
 - **Do not fix anything, and do not propose a redesign.** Rule on the claim as written. A better
   approach that nobody claimed is out of scope.

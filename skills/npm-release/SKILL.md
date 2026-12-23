@@ -38,7 +38,7 @@ of these.
 
 | Script | Does | Run at |
 | ------ | ---- | ------ |
-| `release-prepare.sh` | Checks the branch is the repo's default (or the one passed as `--branch <name>`) and the tree is clean, detects and prints the package manager, runs the project's `release:dry` script or, without one, the manager's own `publish --dry-run` | Step 1 |
+| `release-prepare.sh` | Checks the branch is the repo's default (or the one passed as `--branch <name>`) and the tree is clean, detects and prints the package manager, runs the project's `release:dry` script or, without one, `prepublishOnly` and the manager's own pack | Step 1 |
 | `release-analyze.sh` | Finds the last tag, lists and classifies commits since it, prints file-change stats and a bump recommendation | Step 3 |
 | `release-execute.sh` | Reads the version from `package.json`, re-checks the branch and a clean tree, creates the tag if absent or verifies the existing one, **pushes** branch and tag atomically to the branch's upstream remote (else `origin`), confirms both on the remote | Step 8 only — it pushes, so never run it before the Step 7 approval |
 
@@ -118,15 +118,21 @@ End the step with one line: `Pre-flight: branch develop (default), tree clean, p
 
 `release-prepare.sh` already ran the dry run — read its output rather than running it twice. To
 run it alone, use the project's `release:dry` script if `package.json` has one
-(`pnpm release:dry`, `bun run release:dry`, `npm run release:dry`), else the manager's own:
+(`pnpm release:dry`, `bun run release:dry`, `npm run release:dry`), else the `prepublishOnly`
+script if there is one, then the manager's own pack:
 
 ```bash
-pnpm publish --dry-run --no-git-checks
+pnpm pack --pack-destination <temp-dir>
 # or
-bun publish --dry-run
+bun pm pack --dry-run
 # or
-npm publish --dry-run
+npm pack --dry-run
 ```
+
+That builds and lists the files a publish would upload. Do not substitute `publish --dry-run`: the
+version is not bumped yet, so npm 11 refuses it as already published, and it runs the project's
+`postpublish` script. A `WARNING` that the package is private means the registry will refuse it:
+stop there if this release is meant for the registry.
 
 If it fails, report the error and stop: no version bump, no commit, no tag. Fixing build, lint,
 or type errors is separate work the user asks for.
@@ -163,6 +169,11 @@ End the step with one line: `12 commits since v0.15.3 (4 feat, 6 fix, 2 other) -
 
 ### Step 4: Bump Version
 
+First check that the target version is free. Work it out from the current version and the bump, then
+run `npm view <name>@<target-version> version`: it prints a version only when that one is already
+published. If it does, stop and report it, with nothing changed. A not-found error (`E404`) is the
+good answer.
+
 Update `package.json` version. Use the detected package manager; always pass the flag that disables the automatic commit/tag, so this step cannot create either by accident.
 
 ```bash
@@ -173,6 +184,10 @@ npm version <major|minor|patch> --no-git-tag-version
 
 A prerelease (alpha/beta/rc) uses `prerelease` with an explicit preid:
 `<manager> version prerelease --preid=alpha --no-git-tag-version` (`bun pm version` for bun).
+
+If `package.json` lands on a version other than the one checked, check that one too. If it is taken,
+stop and say that the bump is still in the working tree, uncommitted, and that
+`git restore -- package.json` plus the lockfile, if it changed, undoes it.
 
 Stop once `package.json` carries the new version. Commit, tag, and push belong to Steps 5, 6,
 and 8 — do not run any of them here.

@@ -20,7 +20,8 @@ You are the second opinion. Assume the assembly is wrong somewhere.
    consistently across the whole set. Two findings with the same actor and the same blast radius
    rated differently is an error in one of them.
 4. **A surviving unproven claim.** Any sentence stating a mechanism nobody demonstrated, riding along
-   inside a finding that was demonstrated. It discredits the finding it travels with.
+   inside a finding that was demonstrated. It discredits the finding it travels with. An entry under
+   `### Unproven` is where such a claim belongs.
 5. **Framing that invites the wrong fix.** A finding stated as a wrong internal value gets a one-line
    patch; the same finding stated as what a caller or consumer cannot do gets a real fix.
 6. **A decision filed as a defect.** A finding whose whole blast radius is a deprecated, unsupported,

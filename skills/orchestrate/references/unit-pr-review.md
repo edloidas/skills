@@ -13,6 +13,8 @@ Work in a working copy of your own (a worktree where the host offers one), since
 may be using <path>. Invoke `pr-review <M> --draft`. It attacks the diff through `changes-review`, verifies what it
 finds, and leaves the review pending on GitHub with a recommended verdict. Do not submit it, do
 not reply to any thread, and do not push to the author's branch.
+Decided by the user, to pass on as the user's decisions: <each `Decided:` entry the plan maps to this
+unit, in the user's words, or "none">.
 <Context the review should weigh: the issue it closes, decisions this run made that it depends on.>
 
 ## Standing instructions

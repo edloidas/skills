@@ -2,12 +2,14 @@
 // Audits a tsconfig.json against TypeScript 7.
 //
 // The compiler is the authority wherever it can answer:
-//   * `tsc --noEmit` reports removals (TS5102/TS5108), unknown options (TS5023), bad enum
-//     values (TS6046) and illegal combinations (TS5095).
+//   * `tsc --noEmit` reports removals (TS5102/TS5108, or TS5101/TS5107 from a 6.x compiler
+//     announcing them), unknown options (TS5023), bad enum values (TS6046) and illegal
+//     combinations (TS5095).
 //   * `tsc --showConfig` materialises options *implied* by another setting, so implications
 //     never have to be hardcoded.
 // references/ts7-options.json supplies only what the compiler cannot express: defaults,
-// which unknown options are legacy removals rather than typos, and migration guidance.
+// which unknown options are legacy removals rather than typos, migration guidance, and --
+// when the compiler is older than 7 and so accepts them -- what 7 removed.
 //
 // Note `--showConfig` silently swallows config errors (it prints a config containing a
 // removed option and exits 0), so it is never used as a diagnostics source.
@@ -168,6 +170,10 @@ function parseDiagnostics(text) {
       found.push({ code: 'TS5102', option: m[1], suggestion })
     } else if ((m = line.match(/error TS5108: Option '([^']+)=([^']*)' has been removed/))) {
       found.push({ code: 'TS5108', option: m[1], value: m[2], suggestion })
+    } else if ((m = line.match(/error TS5101: Option '([^']+)' is deprecated and will stop functioning in TypeScript (\d+)/))) {
+      if (Number(m[2]) <= 7) found.push({ code: 'TS5102', option: m[1], suggestion })
+    } else if ((m = line.match(/error TS5107: Option '([^']+)=([^']*)' is deprecated and will stop functioning in TypeScript (\d+)/))) {
+      if (Number(m[3]) <= 7) found.push({ code: 'TS5108', option: m[1], value: m[2], suggestion })
     } else if ((m = line.match(/error TS5023: Unknown compiler option '([^']+)'/))) {
       found.push({ code: 'TS5023', option: m[1], suggestion })
     } else if ((m = line.match(/error TS6046: Argument for '--([^']+)' option must be: (.+)/))) {
@@ -177,6 +183,37 @@ function parseDiagnostics(text) {
     }
   }
   return found
+}
+
+// A compiler older than 7 accepts what 7 removed: 5.x silently, 6.x with a deprecation that
+// `ignoreDeprecations` hides. Restate those as the diagnostics 7 would have produced.
+function withTs7Removals(diagnostics, merged) {
+  const reported = new Set(diagnostics.map((d) => d.option))
+  const out = diagnostics.map((d) =>
+    d.code === 'TS5102' && DATA.legacyRemoved.includes(d.option) ? { ...d, code: 'TS5023' } : d,
+  )
+  for (const [option, value] of Object.entries(merged)) {
+    if (reported.has(option)) continue
+    const values = DATA.enums[option]
+    if (option in DATA.removed) {
+      out.push({ code: 'TS5102', option, suggestion: null })
+    } else if (DATA.legacyRemoved.includes(option)) {
+      out.push({ code: 'TS5023', option, suggestion: null })
+    } else if (
+      DATA.removedValues[option]?.some((r) => eq(r.value, value)) ||
+      (typeof value === 'string' && values && !values.includes(norm(value)))
+    ) {
+      out.push({ code: 'TS5108', option, value, suggestion: null })
+    }
+  }
+  return out
+}
+
+// The catch-all TypeScript 7 prints for `baseUrl`; older compilers print none.
+function baseUrlSuggestion(baseUrl) {
+  const base = String(baseUrl).replace(/^\.\/+/, '').replace(/\/+$/, '')
+  const prefix = base === '' || base === '.' ? '.' : /^(\.\.|\/)/.test(base) ? base : `./${base}`
+  return `"paths": {"*": ["${prefix}/*"]}`
 }
 
 // --- classification -----------------------------------------------------------------------
@@ -228,7 +265,7 @@ function classify({ merged, origin, chain, diagnostics, projectRoot, entryFile }
       add({
         option, value, action: 'remove', reason: 'removed-in-ts7', severity: 'error', confidence: 'high',
         sourceFile, detail: `\`${option}\` was removed in TypeScript 7.`,
-        suggestion: diag.suggestion ?? DATA.removed[option]?.suggestion ?? null,
+        suggestion: diag.suggestion ?? (option === 'baseUrl' ? baseUrlSuggestion(value) : DATA.removed[option]?.suggestion) ?? null,
       })
       continue
     }
@@ -548,7 +585,9 @@ function main() {
   const { merged, origin } = mergeChain(chain)
 
   const diagText = runTsc(compiler.bin, ['-p', entry, '--noEmit', '--locale', 'en'], projectRoot)
-  const diagnostics = parseDiagnostics(diagText)
+  const older = !Number.isFinite(major) || major < 7
+  const reported = parseDiagnostics(diagText)
+  const diagnostics = older ? withTs7Removals(reported, merged) : reported
 
   let effective = null
   try {
@@ -561,11 +600,11 @@ function main() {
   ]
 
   const warnings = []
-  if (!Number.isFinite(major) || major < 7) {
+  if (older) {
     warnings.push(
-      `Compiler is TypeScript ${compiler.version}, not 7.x. Removal and unknown-option findings ` +
-        `come from this compiler and will understate what TypeScript 7 rejects. ` +
-        `Findings derived from the data file are still TS7-accurate.`,
+      `Compiler is TypeScript ${compiler.version}, not 7.x. Removals come from the data file ` +
+        `(TypeScript ${DATA.tsVersion}); unknown options and illegal combinations come from this compiler ` +
+        `and will understate what TypeScript 7 rejects.`,
     )
   }
   if (compiler.version && DATA.tsVersion && compiler.version !== DATA.tsVersion) {

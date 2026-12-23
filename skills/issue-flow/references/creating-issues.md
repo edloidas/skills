@@ -35,7 +35,7 @@ If it is an epic, and the repo has an `epic` label (check `repo-context.sh` outp
 
 ### Body
 
-A body drafted by `issue-writer` is used as given, and so are the kind and label it confirmed — skip **Labels**. Otherwise write it without asking, to the content `issue-writer`'s **Step 6** lists: open with what is wrong or wanted and why now, mark a guessed cause "Likely cause:", put identifiers in backticks, add headers only when the body has distinct parts, and end with a paragraph starting "Done when" — the condition the request states, or what investigation must settle when it states none. Nothing the request does not supply is guessed.
+A body drafted by `issue-writer` is used as given, and so are the kind and label it confirmed — skip **Labels**. File it only when the user has seen that exact title and body and said to file it: otherwise print both in full and ask, per **Asking the User**, `File it` (Recommended), `Change it`, or `Stop`. When nobody can answer, stop with the draft printed. Without an `issue-writer` draft write the body without asking, to the content `issue-writer`'s **Step 6** lists: open with what is wrong or wanted and why now, mark a guessed cause "Likely cause:", put identifiers in backticks, add headers only when the body has distinct parts, and end with a paragraph starting "Done when" — the condition the request states, or what investigation must settle when it states none. Nothing the request does not supply is guessed.
 
 Under **Slice Delivery**, when the scope is already understood, put a short ordered list of parts that can each land as a working increment just before "Done when". When the scope still needs investigation, leave the list out — a guessed split misleads whoever plans the work.
 
@@ -133,9 +133,9 @@ Use the `<TMPDIR>` from the parallel setup batch, spelled out per **Temp Files a
 bash "<skill-dir>/scripts/create-issue.sh" (--project "<title>"... | --no-project) -- --title "<title>" --body-file <TMPDIR>/body.md --label "<label>" --assignee "<assignee>" [--type "<name>"] [--milestone "<name>"]
 ```
 
-Exit `2` means nothing was created — supply the missing decision and run it again. Exit `3` means the issue exists (its URL is on stdout) but a project add failed: add it with the `add-to-project.sh` command the error names, never by creating again.
+Exit `2` means nothing was created — supply the missing decision and run it again. Exit `3` means the issue exists (its URL is on stdout) but a later part failed, never a reason to create again. For a project add, run the `add-to-project.sh` command the error names. For an attachment, the published body still carries the local path: fix what `gh` reported, then run `gh issue edit <url> --body-file <TMPDIR>/body.md` with every `--attach` of the original call, since attaching one file alone appends it instead of replacing the path.
 
-The wrapper runs `gh issue create` once. If `gh` returns nonzero after creating the issue, it checks recent issues by exact title, current author, and the creation window; when exactly one match exists, reuse that URL and continue. If it exits nonzero, stop and reconcile manually. Do not retry issue creation until that reconciliation finds no created issue.
+The wrapper runs `gh issue create` once. If `gh` returns nonzero without printing a URL, it checks recent issues by exact title, current author, and the creation window; when exactly one match exists, reuse that URL and continue. If it exits nonzero, stop and reconcile manually. Do not retry issue creation until that reconciliation finds no created issue.
 
 When creating multiple issues, use unique filenames per issue: `<TMPDIR>/<slug>-body.md` (e.g. `auth-body.md`, `settings-body.md`). Resolve `<TMPDIR>` once and reuse it for all issues.
 
@@ -145,9 +145,7 @@ When creating multiple issues, use unique filenames per issue: `<TMPDIR>/<slug>-
 bash "<skill-dir>/scripts/create-issue.sh" --project "<project>" -- --title "<title>" --body-file <TMPDIR>/body.md --attach "<path>#<alt text>"
 ```
 
-`gh` uploads the file and rewrites that path in place, so the image lands where the body put it. A path passed without being referenced is appended to the end of the issue instead. Needs `gh` 2.99.0 or newer and does not work on GitHub Enterprise Server: check `gh --version` first, and where either is missing, create the issue with the image reference stripped from the body and report that it could not be uploaded.
-
-**A failed upload does not fail the issue, and this wrapper hides that.** When some attachments upload and others do not, `gh` still creates the issue with the ones that worked, prints its URL to stdout, and exits nonzero. The wrapper reads that nonzero as "create failed", ignores the URL it was handed, finds the issue again by title, and reports `reusing <url>` — so the step succeeds while the published body still carries a local path that resolves to nothing. Confirm every referenced path exists before running the wrapper, and on a `reusing` warning open the issue and check each image rendered before printing the Step 1 report.
+`gh` uploads the file and rewrites that path in place, so the image lands where the body put it. Confirm every referenced path exists first. A path passed without being referenced is appended to the end of the issue instead. Needs `gh` 2.99.0 or newer and does not work on GitHub Enterprise Server: check `gh --version` first, and where either is missing, create the issue with the image reference stripped from the body and report that it could not be uploaded.
 
 If the user mentioned other issue numbers to include in this aggregated issue, link them per **## Sub-Issues** before printing the Step 1 report.
 
@@ -195,7 +193,7 @@ When the user asks to create multiple issues at once (e.g., an epic with child i
 1. Resolve `<TMPDIR>` once via `mktemp -d`
 2. Create the parent/epic issue first (if applicable)
 3. Write all child issue body files with unique slugs: `<TMPDIR>/<slug>-body.md`
-4. Create the child issues sequentially — the exception to running independent calls in parallel, because the wrapper adds to projects as it creates and parallel Projects V2 calls hit rate limits. On exit `3`, add that issue with the command the error names and continue with the next child. Resolve the project set once: via **## Project Inheritance From Parent** when children are linked to an **existing** parent, otherwise via **### Project**. Apply **Assignment Defaults** once and reuse the same assignee for every issue in the batch, including the parent. Do not prompt per issue.
+4. Create the child issues sequentially — the exception to running independent calls in parallel, because the wrapper adds to projects as it creates and parallel Projects V2 calls hit rate limits. On exit `3`, finish that issue as **### Create** says and continue with the next child. Resolve the project set once: via **## Project Inheritance From Parent** when children are linked to an **existing** parent, otherwise via **### Project**. Apply **Assignment Defaults** once and reuse the same assignee for every issue in the batch, including the parent. Do not prompt per issue.
    ```bash
    for slug in <slug1> <slug2> <slug3>; do
      bash "<skill-dir>/scripts/create-issue.sh" --project "<project>" -- --title "<title for $slug>" --body-file <TMPDIR>/$slug-body.md --label "<label>" --assignee "<assignee>" [--type "<name>"]

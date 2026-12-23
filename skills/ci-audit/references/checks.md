@@ -31,12 +31,27 @@ node-smoke-gate:
   # and branch protection treats skipped as passing.
   if: always()
   steps:
-    - name: Fail if any smoke leg failed
-      if: contains(fromJSON('["failure", "cancelled"]'), needs.node-smoke.result)
+    - name: Fail unless every smoke leg passed
+      if: needs.node-smoke.result != 'success'
       run: exit 1
 ```
 
-**Severity:** high. Without `if: always()` the gate is decorative.
+Test for "not `success`" rather than listing `failure` and `cancelled`: when a job the matrix itself
+`needs` fails (the head gate of B2), the whole matrix is `skipped`, and a gate that names only the
+other two passes with nothing tested.
+
+A skip is legitimate only when the matrix has its own `if:` and a job that succeeded decided there was
+nothing to test, such as a docs-only change. Allow exactly that case, with both jobs in `needs`:
+
+```yaml
+      if: >-
+        needs.node-smoke.result != 'success' &&
+        !(needs.node-smoke.result == 'skipped' &&
+          needs.changes.result == 'success' && needs.changes.outputs.code == 'false')
+```
+
+**Severity:** high. Without `if: always()`, or with a condition that lets `skipped` through, the gate
+is decorative.
 
 ### A2 — A job that cannot fail the run
 

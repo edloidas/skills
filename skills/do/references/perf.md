@@ -19,6 +19,7 @@ Something is slow or heavy, the user wants it faster or lighter, and there is no
    step 3 for the next cause. Stop after three changes without a gain.
 6. **Attack and clean up** a kept change: invoke `changes-review` on the uncommitted changes, fix
    what survives inside the task, then invoke `code-cleanup`.
+   An `unproven` finding is settled by a cheap observation or listed in the report, never dropped.
 7. **Final run,** after the last edit: the project's checks — a faster wrong answer is a bug — and
    the measurement once more, judged as in step 5. Paste both.
 

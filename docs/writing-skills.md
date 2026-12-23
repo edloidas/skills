@@ -148,8 +148,8 @@ a situation, not a stance. How much more it carries is the tier's call, above.
 
 - Poor: `"Helps with PDFs."`
 - Routed: `"Attack a diff with independent cold reviewers and report what survives."`
-- Auto: `"Explain how something actually works by tracing the mechanism on concrete values."`, with
-  `when_to_use` holding `"how does this work", "walk me through it", "I still don't get it"`.
+- Auto: `"Compact the current conversation into a handoff a fresh agent can pick up cold."`, with
+  `when_to_use` holding `"hand off", "write a handoff", "summarize the session"`.
 
 ### What Discovery Text Must Not Carry
 
@@ -543,9 +543,9 @@ it at sixteen call sites. `issue-flow` owns every git and `gh` write in the pipe
 made them portable.
 
 `skills/changes-review` was Claude-only for its per-agent `model` overrides. It now
-states model choice as intent — most capable model the host offers, next tier down when that is
-the orchestrator's own, a different one per reviewer where the host allows it — and degrades to
-role diversity alone where it does not. Model diversity is still half of why the reviewers
+states model choice as intent — a different model of comparable strength per reviewer where the
+host offers one, otherwise the strongest model in a fresh context, never a weaker one for the sake
+of difference — and degrades to role diversity alone where it cannot choose. Model diversity is still half of why the reviewers
 disagree usefully, so the report says which kind of diversity a run actually got.
 
 `skills/outsider` used to be two skills, `codex` and `claude`, each excluded from the

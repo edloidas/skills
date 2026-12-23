@@ -1,6 +1,6 @@
 # Convention Rules
 
-Mechanical checks for project-specific React conventions. These rules are only enforced when convention auto-detection confirms the project uses them.
+Mechanical checks for React conventions. `displayName` and `data-component` apply only when Phase 1.4 of `SKILL.md` detects them in the project; the other rules here always apply.
 
 ## displayName
 

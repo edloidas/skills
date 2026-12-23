@@ -17,7 +17,9 @@ this audit treats as mandatory is absent.
 | `actions/checkout` without `persist-credentials: false` (no `git push`) | medium | Add `with: persist-credentials: false` |
 | `pull_request_target` + checkout of PR ref | critical | Split trusted/untrusted parts; remove PR checkout |
 | `pull_request_target` without checkout | informational | Document as intentionally safe |
-| Cache key without `github.sha` / `hashFiles` | medium | Add high-entropy component |
+| Cache key without `github.sha` / `hashFiles` | medium | Derive it from the lockfile with `hashFiles` |
+| Untrusted `github.event` text or `github.head_ref` in `run:`, trigger with secrets or a write token | critical | Pass it through `env:` (see `actions-checklist.md` item 11) |
+| Same, on any other trigger | high | Same |
 | No workflow linter in CI | medium | Add a `zizmor` workflow (see `actions-checklist.md` item 9) |
 | Stale branch carrying an already-fixed workflow vulnerability | high | Delete the branch, or forward-port the fix |
 
@@ -42,7 +44,7 @@ manager below): a pnpm or bun project still publishes to the npm registry, and
 | Finding | Severity | Fix |
 |---|---|---|
 | `default_workflow_permissions: "write"` | high | `gh api -X PUT .../actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false` |
-| `sha_pinning_required: false` (after files pinned) | high | `gh api -X PUT .../actions/permissions -F sha_pinning_required=true` |
+| `sha_pinning_required: false` (after files pinned) | high | `gh api -X PUT .../actions/permissions -F enabled=true -F sha_pinning_required=true` |
 | Release-source branch without protection ruleset | high | Create/extend branch ruleset (see `repo-settings-checklist.md` item 4) |
 | No tag ruleset on `refs/tags/v*` | high | Create tag ruleset blocking `creation`/`update`/`deletion` |
 | `required_approving_review_count: 0` (multi-contributor repo) | medium | Add `pull_request` rule with count `1`; split ruleset for Dependabot bypass |

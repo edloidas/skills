@@ -24,7 +24,7 @@ internal resolution.
 Capping DPR by a **pixel budget** instead of a hard ratio gives consistent
 fillrate across screen sizes:
 
-- Small viewport on Retina → uses the full DPR (looks crisp).
+- Small viewport on Retina → DPR stays at or near the hard cap (looks crisp).
 - Large viewport on Retina → DPR drops to keep total pixel count bounded
   (stays smooth).
 
@@ -49,9 +49,11 @@ rg -n 'gl\s*=\s*\{[^}]*setPixelRatio' -g '*.tsx' -g '*.jsx'
 For each hit, open the file and assess the call site against the
 anti-patterns and canonical fix below.
 
-If **no hits** exist in a Three.js / R3F project, that itself is a finding —
-the renderer defaults are not safe for fullscreen on Retina. Report as a
-missing DPR cap.
+If **no hits** exist in an R3F project, that itself is a finding — `<Canvas>`
+defaults to `dpr={[1, 2]}`, which is not safe for fullscreen on Retina. Report
+as a missing DPR cap. Vanilla Three.js defaults to a ratio of 1, so there a
+missing call costs sharpness on Retina, not fillrate: note it, but not as a
+performance finding.
 
 ## Anti-patterns
 
@@ -125,8 +127,10 @@ function getDpr() {
 
 ### Tuning `maxPixels`
 
-`1_650_000` is roughly 1080p area × 1.4 — a reasonable default for a desktop
-GPU running an alpha-heavy scene. Adjust based on the perf budget you've
+`1_650_000` is roughly 1080p area × 0.8 — a deliberately tight default for a
+desktop GPU running an alpha-heavy scene. On a DPR-2 display it gives 1.34 at
+1280×720, 1.13 at 1440×900, and 1 from 1080p up. Raise it when the scene has
+fillrate to spare: 1080p × 1.4 is `2_900_000`, which gives 1.18 at 1080p. Adjust based on the perf budget you've
 measured for the target hardware. Lower = smoother on weaker GPUs, blurrier
 on huge displays.
 
@@ -143,9 +147,8 @@ on huge displays.
   canvas resizes, but it still uses the ratio directly without a pixel-area
   budget. If you stay with the tuple form, derive `[1, getDpr()]` instead of
   hard-coding `[1, 2]`.
-- **The fix is invisible on DPR-1 monitors** — `Math.max(1, ...)` clamps to
-  1, and the pixel-budget cap usually doesn't bind at typical desktop
-  resolutions. Don't treat that as evidence the fix is unnecessary; the
+- **The fix is invisible on DPR-1 monitors** — the device ratio is already 1,
+  and `Math.max(1, ...)` keeps the budget from going below it. Don't treat that as evidence the fix is unnecessary; the
   problem only shows on Retina / fullscreen.
 
 ## How to report this finding

@@ -42,9 +42,9 @@ releases move:
 
 | Source | Answers |
 | ------ | ------- |
-| `tsc --noEmit` diagnostics | Removals (`TS5102`/`TS5108`), unknown options (`TS5023`), invalid values (`TS6046`), illegal combinations (`TS5095`) |
+| `tsc --noEmit` diagnostics | Removals (`TS5102`/`TS5108`, or `TS5101`/`TS5107` announced by 6.x), unknown options (`TS5023`), invalid values (`TS6046`), illegal combinations (`TS5095`) |
 | `tsc --showConfig` | Options *implied* by another option, and the fully resolved `extends` chain |
-| `references/ts7-options.json` | Defaults, locked values, which unknown options are legacy removals rather than typos, keep-list |
+| `references/ts7-options.json` | Defaults, locked values, which unknown options are legacy removals rather than typos, keep-list, and what 7 removed when the compiler found is older |
 
 `--showConfig` exits 0 on a config holding a removed option, so it is never a diagnostics source.
 
@@ -89,10 +89,11 @@ The script needs a TypeScript compiler. It looks for `node_modules/.bin/tsc` upw
 config, then `tsgo`, then `tsc` on `PATH`. If none is found it stops rather than guessing — do not
 work around this by hand-reasoning about the config.
 
-If the compiler found is older than 7.x, the script still runs and says so. Findings from the data
-file stay TS7-accurate, but removal and unknown-option findings come from the older compiler and
-will understate what TS7 rejects. Say this plainly in the report rather than presenting partial
-results as complete.
+If the compiler found is older than 7.x, the script still runs and says so. Removed options and
+values then come from the data file, because 5.x accepts them silently and 6.x stops reporting them
+once `ignoreDeprecations` is set. Unknown options and illegal combinations still come from the older
+compiler and will understate what TS7 rejects. Say this plainly in the report rather than presenting
+partial results as complete.
 
 ### Step 3: Read the findings
 
@@ -161,33 +162,34 @@ audit.
 A filled report:
 
 ```markdown
-## tsconfig audit — tsconfig.json (tsc 6.4.2, data file TS 7.0.2)
+## tsconfig audit — tsconfig.json (tsc 6.0.3, data file TS 7.0.2)
 
 ### Blocking (2)
 - `baseUrl: "./src"` — removed in TS7 (`TS5102`); the build stops before typechecking.
-  Fold the prefix into `paths`: `"paths": { "*": ["./src/*"] }`.
-- `moduleResolution: "node"` — value removed in TS7 (`TS6046`). Use `"bundler"`; this project
+  Replace it with `"paths": { "*": ["./src/*"] }`.
+- `moduleResolution: "node"` — value removed in TS7 (`TS5108`). Use `"bundler"`; this project
   is built by Vite, so no `.js` extensions have to be added to relative imports.
 
 ### Must add (1)
-- `target` is unset. In TS7 the default floats to the newest stable ECMAScript version, so the
-  emitted syntax changes the day the compiler is upgraded. Pin `"target": "es2023"` — what the
-  current compiler already emits.
+- `rootDir` is unset and now defaults to `.`. Sources live under `src/`, so emit moves from
+  `dist/` to `dist/src/` and every path in `package.json` that points at `dist/index.js` breaks.
+  Add `"rootDir": "./src"`.
 
-### Safe to drop (4)
-`esModuleInterop`, `allowSyntheticDefaultImports` (implied by it), `skipDefaultLibCheck`
-(implied by `skipLibCheck`), `forceConsistentCasingInFileNames` (matches the TS7 default).
+### Safe to drop (3)
+`esModuleInterop` and `allowSyntheticDefaultImports` (TS7 accepts only `true`),
+`forceConsistentCasingInFileNames` (matches the TS7 default).
 Cleanup, not required work — defaults can move between releases.
 
 ### Keep (2)
-- `strict: true`, `module: "esnext"` — keep-list; both are load-bearing on the TS7 defaults.
-- `declaration: true` — `external-consumer`: this package ships `types` in `package.json`.
+- `strict: true`, `module: "esnext"` — keep-list; both stay explicit on purpose.
 
 ### Not checked
 - `tsconfig.build.json`, `tsconfig.test.json`, `site/tsconfig.json` — siblings, not reached
   through `extends`. Offer to audit each.
-- Removal and unknown-option findings came from tsc 6.4.2, not 7.x, so they understate what TS7
-  rejects. Re-run against a 7.x compiler to close this gap.
+- Unknown options and illegal combinations came from tsc 6.0.3, not 7.x, so they understate what
+  TS7 rejects. Re-run against a 7.x compiler to close this gap.
+- `types` is unset and now defaults to `[]`. No `@types` package is installed, so nothing is lost
+  today.
 - `tsc-alias` sibling key — not a `compilerOptions` entry; out of scope, left alone.
 ```
 

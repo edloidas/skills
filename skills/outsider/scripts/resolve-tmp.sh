@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-# Resolve the temp directory for outsider files.
-# Outputs the resolved path without a trailing newline.
+# Create a fresh temp directory for one outsider question.
+# Outputs its path without a trailing newline. Every call returns a new one, so
+# parallel runs never write to the same question file.
 # Usage: bash <skill-dir>/scripts/resolve-tmp.sh
-printf '%s' "${TMPDIR:-/tmp}"
+set -euo pipefail
+
+root="${TMPDIR:-/tmp}"
+dir="$(mktemp -d "${root%/}/outsider-XXXXXX")"
+printf '%s' "$dir"

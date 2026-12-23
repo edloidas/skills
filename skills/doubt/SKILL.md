@@ -4,7 +4,7 @@ description: >
   Rule on a set of claims with judges blind to the reasoning behind them, one verdict per claim.
 license: MIT
 compatibility: Claude Code, Codex, OpenCode, Pi
-allowed-tools: Read Glob Grep Task Skill Write(*/outsider-*) Bash(git status:*) Bash(git hash-object:*)
+allowed-tools: Read Glob Grep Task Skill Write(*/outsider-*) Bash(git status:*) Bash(git hash-object:*) Bash(mktemp -d)
 argument-hint: "[what to doubt, or empty for the session's most recent claim set]"
 metadata:
   author: edloidas
@@ -18,8 +18,8 @@ metadata:
 Rule on a set of **claims** — assertions a reasonable person could disagree with. Not a diff, not a
 question. Two seats, one verdict each, then a short recommendation. No ranking and no fixes.
 
-**Reports only** — the tree comes out byte-identical; it never edits, never fixes, never commits. Its
-one write is removing what its seats left behind (Phase 2).
+**Reports only** — it never edits, never fixes, never commits. It writes its briefs to a temp
+directory, and in the tree it only deletes a stray file one of its own seats named (Phase 2).
 **Autonomous** — no questions mid-run. Resolve ambiguity yourself and say how.
 
 The premise is `changes-review`'s: whoever produced a claim wants it accepted, and a seat that reads
@@ -89,26 +89,34 @@ Both seats run concurrently on the same input — the numbered propositions and 
 neither sees the other's output. Withhold the plan, the rationale, the commit message body, author
 names, and any hint of which claims you favour.
 
+Write any brief that goes through a file into a fresh directory this run made with `mktemp -d`, never
+at a fixed or session-named path: parallel runs sharing one path judge each other's claims.
+
 Record `git status --porcelain --ignored=matching --untracked-files=all` and a `git hash-object` of
-every non-ignored file it lists before the first dispatch; seats may extract a dependency, run a
-probe, or leave a scratch file. Once both seats return: against that snapshot, delete each untracked
-or ignored path that appeared since with `git clean -fdx -- <path>`, which cannot reach a tracked file
-or leave the repository, and `git restore -- <path>` each tracked file newly modified. Never
-restore a file listed before: the user's own edits live there, so one whose hash changed is
-reported, not reverted. Print `Cleanup: removed <paths>, restored <paths>, changed but kept <paths>`
-or `Cleanup: nothing left behind`. A file added inside an ignored directory that already existed is
-not seen.
+every non-ignored file it lists before the first dispatch; a probe may leave something behind. Once
+both seats return, compare the workspace with that snapshot. Delete a path only when it is untracked,
+a seat named it as its own, and neither it nor a directory above it is in the snapshot:
+`git clean -fdx -- ':(literal)<path>'`. An ignored path a seat named counts. List a directory first: one
+holding a file no seat accounts for stays. The host may ask before running it; an
+unattended run that is refused lists the path as left in place. Check that the path is gone before
+calling it removed: a single `-f` skips a nested git repository and still exits 0, so list that one as
+left in place too. Leave and report every other change, tracked files included, since the user or
+another agent may have made it during the run. Print `Cleanup: removed <paths>, left in place <paths,
+and the seat that named each or "unclaimed">` or `Cleanup: nothing left behind`. A file added inside an
+ignored directory that already existed is not seen.
 
 **Cold seat** — dispatch a subagent briefed with `references/seat-prompt.md`, propositions appended,
-on a different model from your own where the host allows one. Where the host has no subagent
-facility, run the same prompt inline and report the run as having one independent seat.
+on a different model from your own of comparable strength, otherwise on the strongest model the host
+offers in a fresh context. Never pick a weaker one for difference or cost: a judge that cannot follow
+a claim cannot rule on it. Where the host has no subagent facility, run the same prompt inline and
+report the run as having one independent seat.
 
 **Outside seat** — `outsider` in ask mode, per its **Calling from Another Skill**: preamble
 `<skill-dir>/references/seat-prompt.md`, the numbered propositions and nothing else as the question,
 timeout `540`. An answer without a Phase 3 verdict for every proposition ran unbriefed. Pass no
 `--attach` and quote no uncommitted file content: nobody is here to clear outsider's **Uncommitted Gate**.
 
-Print one line once both are away: `Seats away: cold (sonnet) · outside (codex).`
+Print one line once both are away: `Seats away: cold (<model>) · outside (codex).`
 
 ## Phase 3: Verdicts
 
@@ -168,7 +176,7 @@ A run where everything holds is a complete report, not a failed one.
 
 ```
 ## Doubt: 3 claims · 1 held, 1 below bar, 1 fell
-Seats: cold (sonnet) · outside (codex), model diversity
+Seats: cold (<model>) · outside (codex), model diversity
 
 ### Act on
 1. HOLDS, corroborated. `parseRetryAfter` returns 0 for an HTTP-date `Retry-After`.
@@ -194,11 +202,10 @@ advice; the caller decides whether to follow it.
 
 ## Edge Cases
 
-- **Outside seat unavailable** — this skill ships in the review bundle and `outsider` in assist, so
-  a host can have one without the other; no external agent CLI installed has the same symptom. Where
-  the host allows a model per seat, run **two cold seats on different models**. Where it does not,
-  run one and mark the run **one seat, not corroborated** — two seats on the same model differ only
-  by sampling, so calling that corroborated would be a lie.
+- **Outside seat unavailable** — a host can have this skill without `outsider`, or no external agent
+  CLI installed. Run **two cold seats on different models** of comparable strength. Where the host has
+  no such pair, run one and mark the run **one seat, not corroborated** — two seats on the same model
+  differ only by sampling, so calling that corroborated would be a lie.
 - **A diff was passed** — hand off to `edloidas:changes-review` at `--mode simple`, the same
   two-reviewer cost as this skill. Say so in one line; do not ask. Where the host cannot invoke
   another skill, say to run `changes-review --mode simple` on the diff, and stop.

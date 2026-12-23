@@ -94,8 +94,9 @@ two observations from different uses. One exception: a `contradiction` where the
 provably wrong about a path, a tool, a flag or a host is a pattern on its first sighting, because it
 recurs on every run. A group below the bar goes under **Seen once**, with no proposal.
 
-For each pattern, open the skill's `SKILL.md` and the reference the run used, then pass it through
-these filters in order. The first that fails decides the outcome:
+For each pattern, open the skill's `SKILL.md` and the reference the run used, in the version that ran
+and in the source repository. A problem the source repository has already fixed is outcome `none —
+fixed since`. Pass the rest through these filters in order. The first that fails decides the outcome:
 
 1. **Durable** — still true once paths, versions and the code involved have changed. A network
    outage or a bug fixed since is not durable: outcome `none`.

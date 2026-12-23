@@ -105,7 +105,7 @@ When invoked without arguments, use the state detected above:
 2. If there are changes, analyze the diff content to infer issue type and description
 3. Run the full flow (Steps 1–6) — stage only the identified files in Step 3
 
-When the user says "full flow" or asks to go from issue to merge, run all steps sequentially. Otherwise, start at the detected step and ask whether to continue to the next step after each one completes.
+When the user says "full flow" or asks to go from issue to merge, run all steps sequentially. Otherwise run only the steps the intent names, starting at the detected one, and stop after the last.
 
 Done means: every step the intent named has printed its report, or a gate is waiting on the user.
 A step's `Then stop` ends the run only where the intent ends; a step the intent still names runs in
@@ -276,7 +276,9 @@ No `wip:` subject may survive into the final history.
 
 ### Body
 
-Invoke the `commit-summary` skill to generate the commit body.
+Settle `$from` first, per **Resolve the fork point** below, and list every file the commit will
+carry. Then invoke `commit-summary` with `since <from> -- <files>`: part of the work may sit in
+`wip:` commits, and the tree may hold strays.
 
 If the host cannot invoke another skill, or `commit-summary` is not installed, do the same inline.
 For a change to behaviour, a contract, a public type, or a default, or a defect fix, answer in
@@ -439,7 +441,7 @@ git diff --cached --name-status # now read what will actually ship
 
 Read that last list before committing. This path rewrites published history and force-pushes it, so a stray staged file is not a bad commit that can be followed by a better one — `git restore --staged <path>` anything that must not ship, exactly as Step 3 requires before an ordinary commit. An empty list means there was nothing to amend: stop rather than force-pushing an identical tree.
 
-Then check the branch really is at one commit — `git log --oneline <base>..HEAD` — or, under **Slice Delivery**, that the tip is a finished slice, which the amend lands on; say so in the report. Amending
+Then check the branch really is at one commit — `git log --oneline "$fork"..HEAD`, `$fork` per **Resolve the fork point** — or, under **Slice Delivery**, that the tip is a finished slice, which the amend lands on; say so in the report. Amending
 only rewrites the tip, so a branch carrying `wip:` snapshots needs Step 3 → Consolidate
 first; amending it would push the snapshots along with the fix.
 
@@ -492,7 +494,7 @@ Run `detect-base.sh` to determine the PR base.
 
 Under **Slice Delivery**, resolve `$from` first. If `git log "$from"..HEAD` is non-empty or the tree is dirty, stop with `Unfinished slice on top of <short-sha> — commit it first.`; otherwise there is nothing to consolidate — go to **Title and Body**.
 
-Apply **Step 3 → Consolidate** as-is. It owns the fork point, the count, the squash rules, and the one gate that may leave several commits — including the case where the single commit on the branch is a `wip:` snapshot, which must not reach a PR title. Do not restate any of those rules here; a second copy is how the two drift.
+Apply **Step 3 → Consolidate** as-is. It owns the fork point, the count, the squash rules, and the one gate that may leave several commits — including the case where the single commit on the branch is a `wip:` snapshot, which must not reach a PR title.
 
 The only thing this step adds is that the branch is already on the remote, so the rewrite has to be force-pushed: capture `before` **before** consolidating, then push, per [Leasing a force-push](#leasing-a-force-push).
 
@@ -502,9 +504,7 @@ This must happen before PR body generation, since consolidating changes the comm
 
 - **Title**: `<Issue Title> #<number>`
 - **Body**: Generate from `git log "$fork"..HEAD --oneline` — reuse the `$fork` that
-  **Step 3 → Consolidate** just resolved. Do not write `git log <base>..HEAD`: `<base>`
-  is a branch name, and an epic branch that exists only on the remote fails there with
-  `unknown revision`. Add `Closes #<number>`.
+  **Step 3 → Consolidate** just resolved, never `<base>`. Add `Closes #<number>`.
 
 ```markdown
 ## Changes
