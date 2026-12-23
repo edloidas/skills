@@ -172,7 +172,7 @@ stop editing: fix what a thread's finding names and nothing adjacent to it.
 
 Composition is in `references/answering.md`: the answer in the first clause, real symbols rather than
 descriptions, a link where one exists, ready concessions, and the decision handed back. A fix reply is
-shorter — what changed, why, and the check that passed.
+shorter: what behaves differently now, with a check named only when it matters to the reader.
 
 ### Reviewer mode
 

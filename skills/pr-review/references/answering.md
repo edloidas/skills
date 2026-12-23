@@ -25,10 +25,12 @@ Nothing goes out that has not been established:
 
 ## How a reply reads
 
-Short, and answering rather than opening. One paragraph is normal; the length is set by the
-evidence, not by the effort you want to show. Explain the mechanism only where the author needs it
-to act on the reply — a `reject` needs the evidence, not a lecture on why the evidence is true, and
-a `discuss` needs the tradeoff, not the history behind it.
+Short, and answering rather than opening, in the voice of `review-voice.md`, **Sound like a person**
+and **Plain**. One paragraph is normal; the length is set by the evidence, not by the effort you want
+to show.
+
+A disagreement gives the simple reason first, then the evidence, then as much of the mechanism as
+makes the reason convincing. A sentence or two of why is welcome; the full history is not.
 
 - **The answer first**, in the first clause. "In short, `AnyStore` requires the wrong members." Not a
   preamble, not a restatement of the question.
@@ -53,22 +55,27 @@ a `discuss` needs the tradeoff, not the history behind it.
 ## A reply that reports a fix
 
 Shorter still, and a different job: the finding does not need re-explaining, because the fix is the
-answer. Say **what changed, why, and how it was checked** — three sentences is usually plenty.
+answer. One or two sentences: that it is fixed, and what behaves differently now. Add why only when
+the fix is not the obvious one.
 
-```
-Fixed in <sha or "the latest push">. <What changed, in one clause.> <Why that is the right fix
-rather than the obvious one, only if it is not obvious.> Verified with `<the repo's own command>`.
-```
+| To | Reads like |
+| -- | ---------- |
+| A person | You're right, fixed. If the cluster gets disabled during the run, we now skip it. |
+| A bot | Fixed in `<sha>`, with a test. |
+| A person, after a review with several points | One reply: what you fixed, then what you left and why |
 
-Name only checks that ran this session; for any other, write `Not run: <check> — <reason>.`
-Do not restate the original claim, do not re-derive the mechanism, and do not thank the commenter for
-a finding a bot produced.
+**Checks stay out unless they matter to the reader.** Mention one when the commenter asked how it was
+tested, or, in one short clause, when the change is large or the system complex enough that "fixed"
+alone would not reassure them. Name only a check that ran this session. A check that did not run goes
+in the report to the user, and in the reply too when the commenter asked for it.
+
+Do not restate the original claim, do not re-derive the mechanism, and do not thank a bot.
 
 ## Per verdict
 
 | Verdict | Reply | Resolve |
 | ------- | ----- | ------- |
-| `fix` | What changed, why, and the check that passed | Yes, if the root was a bot |
+| `fix` | That it is fixed, and what behaves differently now | Yes, if the root was a bot |
 | `reject` | The evidence that refutes the premise, or the narrower true claim | Yes, if the root was a bot |
 | `already-addressed` | The line or commit that handles it. `isOutdated` is the hint that led you here | Yes, if the root was a bot |
 | `discuss` | The tradeoff, with a recommendation and no verdict | **Never** — it needs a human answer |
